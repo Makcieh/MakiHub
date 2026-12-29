@@ -1,0 +1,50 @@
+.welcome-form {
+  display: grid;
+  gap: 17px;
+}
+.welcome-form p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.welcome-form :is(legend, h3) {
+  font-size: 14px;
+  font-weight: 600;
+}
+.welcome-modes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.welcome-modes button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 11px 0;
+  border: 1px solid var(--line);
+  background: var(--sub);
+  color: var(--muted);
+  font-size: 12px;
+  border-radius: 12px;
+}
+.welcome-modes button:hover {
+  color: var(--text);
+}
+.welcome-modes button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.support-links button,
+.yt-setup summary {
+  color: var(--accent);
+  font-size: 13px;
+  cursor: pointer;
+}
+.support-links button:hover,
+.yt-setup summary:hover {
+  text-decoration: underline;
+}
+.yt-setup details[open] summary {
+  margin-bottom: 12px;
+}

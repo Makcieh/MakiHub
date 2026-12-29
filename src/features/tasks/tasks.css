@@ -1,0 +1,257 @@
+﻿.task-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(294px, 29vw, 370px);
+  gap: var(--gap);
+  align-items: start;
+}
+.task-actions select {
+  max-width: 230px;
+}
+.task-fields {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 12px;
+}
+.task-repeat.segmented {
+  background: var(--sub);
+}
+.task-repeat button {
+  flex: 1;
+  height: 100%;
+}
+.agenda,
+.task-calendar {
+  padding: 22px;
+  min-width: 0;
+}
+.agenda > div:first-child small {
+  display: block;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.completion {
+  gap: 14px;
+  margin: 20px 0 8px;
+}
+.completion progress {
+  appearance: none;
+  height: 5px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.completion progress::-webkit-progress-bar {
+  background: var(--track);
+}
+.completion progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.task-row {
+  border-bottom: 1px solid var(--line);
+  padding: 15px 0;
+  gap: 8px;
+}
+.task-row:last-child {
+  border: none;
+  padding-bottom: 2px;
+}
+.task-detail b {
+  font-size: 14px;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.task-detail small {
+  gap: 5px;
+  margin-top: 4px;
+}
+.task-row.completed .task-detail b {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.task-check.icon {
+  border-radius: 50%;
+  color: var(--accent);
+}
+.completed .task-check svg {
+  background: var(--btn);
+  color: #161829;
+  border-radius: 50%;
+  padding: 3px;
+  stroke-width: 3;
+}
+.task-link {
+  background: var(--sub);
+  max-width: 30%;
+  padding: 6px 9px;
+  border-radius: 10px;
+  font-size: 12px;
+  gap: 7px;
+}
+.task-link span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.task-link .project-initials {
+  font-size: 10px;
+}
+.task-link img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.task-link:hover,
+.task-detail:hover,
+.task-brief:hover {
+  color: var(--accent);
+}
+.task-calendar > div:first-child .row {
+  gap: 3px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0;
+  text-align: center;
+}
+.month-grid small {
+  padding-bottom: 5px;
+}
+.month-grid button {
+  position: relative;
+  border-radius: 12px;
+  font-size: 13px;
+  height: clamp(35px, 4.7vh, 44px);
+  font-weight: 500;
+  padding-bottom: 4px;
+}
+.month-grid button.adjacent {
+  color: var(--soft);
+}
+.month-grid button:hover {
+  background: var(--sub);
+}
+.month-grid button[aria-current] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.month-grid button[aria-pressed="true"] {
+  color: #171425;
+  background: var(--btn);
+  font-weight: 700;
+}
+.task-calendar i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.task-calendar i.finished {
+  background: #45b694;
+}
+.month-grid i {
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 2.5px);
+}
+.month-grid button[aria-pressed="true"] i {
+  background: #171425;
+}
+.month-grid button[aria-pressed="true"] i.finished {
+  background: #155640;
+}
+.calendar-key {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.calendar-key small {
+  gap: 6px;
+}
+.calendar-key i.finished {
+  margin-left: 8px;
+}
+.next-task {
+  max-width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.calendar-key .secondary {
+  min-height: 33px;
+}
+.task-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 42px 4px 28px;
+  gap: 10px;
+}
+.task-empty .secondary {
+  margin-top: 10px;
+}
+.task-brief {
+  font-size: 12px;
+  gap: 5px;
+  flex: none;
+  color: var(--text);
+  border-left: 1px solid var(--track);
+  padding-left: 10px;
+}
+@media (max-width: 1100px) {
+  .task-calendar,
+  .agenda {
+    padding: 15px;
+  }
+  .task-row .task-link b,
+  .task-row .task-link > svg {
+    display: none;
+  }
+  .agenda h2 {
+    font-size: 16px;
+  }
+  .agenda .secondary {
+    padding-inline: 11px;
+  }
+  .agenda .secondary svg {
+    display: none;
+  }
+  .task-row {
+    gap: 5px;
+  }
+}
+.project-filters {
+  margin-bottom: 22px;
+}
+.project-filters .search-box {
+  max-width: 410px;
+  flex: 1;
+}
+.project-filters select {
+  width: auto;
+}
+.project-filters .secondary.on {
+  background: var(--tint);
+}
+.project-filters .task-jump {
+  margin-left: auto;
+}
+.project-filters .secondary {
+  min-height: 42px;
+}
+@media (max-width: 1040px) {
+  .project-filters .secondary {
+    padding-inline: 10px;
+  }
+}

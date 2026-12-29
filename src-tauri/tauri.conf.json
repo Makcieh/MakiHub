@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MakiHub",
+  "version": "1.0.0",
+  "identifier": "dev.maki.hub",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "MakiHub",
+        "visible": false,
+        "dragDropEnabled": false,
+        "width": 1240,
+        "height": 820,
+        "minWidth": 920,
+        "minHeight": 660,
+        "center": true,
+        "decorations": false,
+        "shadow": false,
+        "backgroundColor": "#0B0C10",
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; frame-src https://www.youtube.com; media-src 'self' blob:; connect-src https://api.github.com https://geocoding-api.open-meteo.com https://api.open-meteo.com 'self' ipc: http://ipc.localhost https://ipc.localhost http://127.0.0.1:1420 ws://127.0.0.1:1420"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Makcieh",
+    "shortDescription": "A personal Windows dashboard for games, music, projects and tasks.",
+    "windows": {
+      "nsis": { "installMode": "currentUser" },
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true }
+    },
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

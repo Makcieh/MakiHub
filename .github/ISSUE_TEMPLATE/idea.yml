@@ -1,0 +1,17 @@
+name: Suggest a feature
+description: Tell us what you want to do with MakiHub.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Keep private details out of this public issue.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could MakiHub help?
+    validations:
+      required: true

@@ -1,0 +1,68 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run release
+      - run: npm run test:ui
+      - run: cargo test --locked --release --manifest-path src-tauri/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MakiHub-Windows-x64
+          if-no-files-found: error
+          path: |
+            release/*-setup.exe
+            release/MakiHub-Windows-x64.zip
+            release/SHA256SUMS.txt
+  install:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MakiHub-Windows-x64
+      - name: Verify downloads, install and launch on a fresh runner
+        shell: pwsh
+        run: |
+          foreach ($line in Get-Content SHA256SUMS.txt) {
+            $hash, $file = $line -split '  ', 2
+            if ((Get-FileHash -LiteralPath $file).Hash -ne $hash) { throw "Hash mismatch for $file" }
+          }
+          Expand-Archive MakiHub-Windows-x64.zip -DestinationPath portable
+          $installer = Get-Item *-setup.exe
+          $target = Join-Path $env:RUNNER_TEMP 'MakiHub'
+          $setup = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$target" -Wait -PassThru -WindowStyle Hidden
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          $exe = Join-Path $target 'makihub.exe'
+          if ((Get-FileHash $exe).Hash -ne (Get-FileHash portable/MakiHub/MakiHub.exe).Hash) {
+            throw 'Installed and portable apps differ'
+          }
+          $app = Start-Process -FilePath $exe -PassThru
+          for ($i = 0; $i -lt 45; $i++) {
+            Start-Sleep -Seconds 1
+            $app.Refresh()
+            if ($app.HasExited) { throw "Exited during startup" }
+            if ($app.MainWindowHandle -ne 0 -and $app.Responding) { break }
+          }
+          if ($app.MainWindowHandle -eq 0 -or !$app.Responding) { throw 'No responsive window' }
+          $null = $app.CloseMainWindow()

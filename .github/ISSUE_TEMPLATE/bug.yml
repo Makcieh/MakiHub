@@ -1,0 +1,27 @@
+name: Report a bug
+description: Tell us what happened on your PC.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Issues are public. Remove personal paths, account details, credentials and private URLs. Never attach your library or backups."
+  - type: input
+    id: environment
+    attributes:
+      label: MakiHub version, Windows version and install type
+      placeholder: "1.0.0, Windows 11, portable ZIP"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the page you started on and the buttons you clicked.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened instead?
+    validations:
+      required: true

@@ -1,0 +1,693 @@
+import { useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  CalendarCheck2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  ListChecks,
+  Pencil,
+  Plus,
+  Repeat2,
+  Trash2,
+} from "lucide-react";
+import { Actions, Dialog, Field, Heading, Icon } from "../../components/ui";
+import {
+  data,
+  go,
+  modal,
+  notify,
+  update,
+  useHub,
+  visit,
+} from "../../stores/hub";
+import { reminder, useGames } from "../../stores/hub";
+import { gamesForDay, dueOn } from "../../lib/plan";
+import { Columns3, Timer, Flame, Gamepad2 } from "lucide-react";
+import { priorities } from "../../lib/model";
+import { taskSchema, type Task } from "../../lib/model";
+import {
+  asDate,
+  clockLabel,
+  localDay,
+  weekDays,
+  weekOrder,
+  planLabel,
+} from "../../lib/plan";
+import {
+  agenda,
+  changeMonth,
+  monthGrid,
+  nextDate,
+  occurs,
+  toggleDone,
+  type Occurrence,
+} from "../../lib/tasks";
+import { ProjectLogo } from "../projects/ProjectLogo";
+import "./tasks.css";
+
+const namedDay = (date: string) =>
+  asDate(date).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+const addTask = (day: string, projectId?: string) =>
+  modal({ kind: "task", day, projectId });
+export function TaskDialog({
+  item,
+  day,
+  projectId,
+}: {
+  item?: Task;
+  day?: string;
+  projectId?: string;
+}) {
+  const projects = useHub((s) => s.data.projects);
+  const [priority, setPriority] = useState(item?.priority ?? "Normal"),
+    [steps, setSteps] = useState(
+      item?.steps?.map((s) => s.label).join("\n") ?? "",
+    );
+  const [title, setTitle] = useState(item?.title ?? "");
+  const [project, link] = useState(item?.projectId ?? projectId ?? "");
+  const [start, setStart] = useState(item?.start ?? day ?? localDay());
+  const [time, setTime] = useState(item?.time ?? "");
+  const [repeat, setRepeat] = useState(
+    item?.days?.length === 7 ? "Daily" : item?.days ? "Weekly" : "Once",
+  );
+  const [days, choose] = useState(item?.days ?? [asDate(start).getDay()]);
+  const [error, fail] = useState("");
+  function save() {
+    const parsed = taskSchema.safeParse({
+      id: item?.id ?? crypto.randomUUID(),
+      title,
+      priority,
+      doing: item?.doing,
+      steps: [
+        ...new Set(
+          steps
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean),
+        ),
+      ].map((label) => ({
+        label,
+        done: item?.steps?.find((s) => s.label === label)?.done ?? [],
+      })),
+      start,
+      projectId: project || undefined,
+      time: time || undefined,
+      days:
+        repeat === "Daily" ? weekOrder : repeat === "Weekly" ? days : undefined,
+      completed: item?.completed ?? [],
+    });
+    if (!parsed.success)
+      return fail(
+        !title.trim()
+          ? "Enter a task name."
+          : repeat === "Weekly" && !days.length
+            ? "Pick at least one weekday."
+            : "Check the date and time.",
+      );
+    const next = parsed.data;
+    if (item && !item.days && !next.days && item.start !== next.start)
+      next.completed = [];
+    update({
+      tasks: item
+        ? data().tasks.map((t) => (t.id === item.id ? next : t))
+        : [next, ...data().tasks],
+    });
+    modal(null);
+    const nextDay = nextDate(next, localDay());
+    notify(
+      (item ? "Task updated" : "Task scheduled") +
+        " · " +
+        namedDay(nextDay) +
+        (next.time ? " · " + clockLabel(next.time) : ""),
+    );
+  }
+  return (
+    <Dialog title={item ? "Edit task" : "Schedule task"}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <Field label="Task name">
+          <input
+            required
+            maxLength={160}
+            autoFocus
+            value={title}
+            placeholder="What needs doing?"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </Field>
+        <Field label="Project">
+          <select value={project} onChange={(e) => link(e.target.value)}>
+            <option value="">Personal</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="task-fields">
+          <Field label={repeat === "Once" ? "Date" : "Start date"}>
+            <input
+              type="date"
+              required
+              value={start}
+              onChange={(e) => {
+                setStart(e.target.value);
+                if (e.target.value && repeat !== "Weekly")
+                  choose([asDate(e.target.value).getDay()]);
+              }}
+            />
+          </Field>
+          <Field label="Time (optional)">
+            <input
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </Field>
+        </div>
+        <div>
+          <div
+            className="segmented task-repeat"
+            aria-label="Repeat"
+            role="group"
+          >
+            {["Once", "Daily", "Weekly"].map((r) => (
+              <button
+                type="button"
+                key={r}
+                className={r === repeat ? "selected" : ""}
+                aria-pressed={r === repeat}
+                onClick={() => setRepeat(r)}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          {repeat === "Weekly" && (
+            <div className="day-picker">
+              {weekOrder.map((d, i) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-label={weekDays[i]}
+                  aria-pressed={days.includes(d)}
+                  onClick={() =>
+                    choose(
+                      days.includes(d)
+                        ? days.filter((x) => x !== d)
+                        : [...days, d],
+                    )
+                  }
+                >
+                  {weekDays[i].slice(0, 3)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <Field label="Priority">
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as typeof priority)}
+          >
+            {priorities.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Subtasks">
+          <textarea
+            rows={2}
+            placeholder="One step per line"
+            value={steps}
+            onChange={(e) => setSteps(e.target.value)}
+          />
+        </Field>
+        {time && (
+          <p>
+            MakiHub shows an in-app reminder at the scheduled time while
+            running.
+          </p>
+        )}
+        {item?.days && (
+          <small>
+            Changes apply to the recurring task. Checking it off completes one
+            date.
+          </small>
+        )}
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        <Actions label={item ? "Save changes" : "Schedule task"}>
+          {item && (
+            <Icon
+              icon={Trash2}
+              label="Delete task"
+              className="danger mr-auto"
+              onClick={() =>
+                modal({
+                  kind: "confirm",
+                  title: "Delete task?",
+                  text: item.days
+                    ? "Remove this entire repeating task and its completion history?"
+                    : "Remove " + item.title + " from your schedule?",
+                  label: "Delete",
+                  action: () =>
+                    update({
+                      tasks: data().tasks.filter((t) => t.id !== item.id),
+                    }),
+                })
+              }
+            />
+          )}
+        </Actions>
+      </form>
+    </Dialog>
+  );
+}
+
+function TaskRow({
+  entry,
+  today,
+  showDate,
+}: {
+  entry: Occurrence;
+  today: string;
+  showDate: boolean;
+}) {
+  const { task, date, done } = entry;
+  const project = useHub((s) =>
+    s.data.projects.find((p) => p.id === task.projectId),
+  );
+  const late = !done && date < today;
+  const edit = () => modal({ kind: "task", item: task });
+  const schedule = task.days
+    ? planLabel({ repeat: "weekly", days: task.days })
+    : "";
+  return (
+    <div className="entry-group">
+      <div className={"row task-row" + (done ? " completed" : "")}>
+        <Icon
+          label={(done ? "Reopen " : "Complete ") + task.title}
+          icon={done ? Check : Circle}
+          size={21}
+          className="task-check"
+          onClick={() =>
+            update({
+              tasks: data().tasks.map((t) =>
+                t.id === task.id ? toggleDone(t, date) : t,
+              ),
+            })
+          }
+        />
+        <button className="text-left min-w-0 flex-1 task-detail" onClick={edit}>
+          <b>{task.title}</b>
+          <small className="row">
+            {task.days && <Repeat2 size={13} />}
+            <span className="truncate">
+              {[
+                showDate || late ? namedDay(date) : "",
+                task.priority === "High"
+                  ? "High priority"
+                  : task.priority === "Low"
+                    ? "Low priority"
+                    : "",
+                task.doing?.includes(date) ? "In progress" : "",
+                schedule,
+                clockLabel(task.time),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </small>
+        </button>
+        {late && <small className="danger">Overdue</small>}
+        {project && (
+          <button
+            className="row task-link"
+            onClick={() => visit(project.url)}
+            title={"Open " + project.name}
+            aria-label={"Open " + project.name}
+          >
+            <span>
+              <ProjectLogo project={project} />
+            </span>
+            <b className="truncate">{project.name}</b>
+            <ArrowUpRight size={13} />
+          </button>
+        )}
+        <Icon
+          icon={Pencil}
+          label={"Edit " + task.title}
+          onClick={edit}
+          size={15}
+        />
+      </div>
+      {task.steps?.map((step, i) => (
+        <label className="row step" key={i}>
+          <input
+            type="checkbox"
+            checked={step.done.includes(date)}
+            onChange={() =>
+              update({
+                tasks: data().tasks.map((t) =>
+                  t.id !== task.id
+                    ? t
+                    : {
+                        ...t,
+                        steps: t.steps?.map((s, j) =>
+                          i !== j
+                            ? s
+                            : {
+                                ...s,
+                                done: s.done.includes(date)
+                                  ? s.done.filter((d) => d !== date)
+                                  : [...s.done, date],
+                              },
+                        ),
+                      },
+                ),
+              })
+            }
+          />
+          {step.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function Tasks() {
+  const { tasks, projects } = useHub((s) => s.data);
+  const [today, setToday] = useState(() => localDay());
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(localDay()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const [selection, select] = useState<string | null>(null);
+  const [all, showAll] = useState(false);
+  const [filter, filterBy] = useState("");
+  const day = selection ?? today;
+  const games = useGames();
+  const planned = filter || all ? [] : gamesForDay(games, day);
+  const filtered = tasks.filter(
+    (t) =>
+      !filter ||
+      (filter === "personal" ? !t.projectId : t.projectId === filter),
+  );
+  const entries = agenda(filtered, today, all ? null : day);
+  const upcoming =
+    !entries.length && !all
+      ? agenda(filtered, day, null).find((e) => !e.done && e.date > day)
+      : undefined;
+  const completed = entries.filter((e) => e.done).length;
+  const open = () =>
+    addTask(
+      all ? today : day,
+      filter && filter !== "personal" ? filter : undefined,
+    );
+  function focus(date: string) {
+    select(date === today ? null : date);
+    showAll(false);
+  }
+  return (
+    <>
+      <Heading title="Tasks">
+        <div className="row task-actions">
+          <select
+            aria-label="Filter tasks by project"
+            value={filter}
+            onChange={(e) => filterBy(e.target.value)}
+          >
+            <option value="">All projects & personal</option>
+            <option value="personal">Personal</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <button className="primary" onClick={open}>
+            <Plus />
+            New task
+          </button>
+        </div>
+      </Heading>
+      <div className="row tools-row">
+        <button
+          className="secondary"
+          onClick={() => modal({ kind: "board", day })}
+        >
+          <Columns3 />
+          Board
+        </button>
+        <button className="secondary" onClick={() => modal({ kind: "timer" })}>
+          <Timer />
+          Focus timer
+        </button>
+        <button className="secondary" onClick={() => modal({ kind: "habits" })}>
+          <Flame />
+          Habits
+        </button>
+      </div>
+      <div className="task-layout">
+        <section className="card agenda">
+          <div className="row between">
+            <div>
+              <small>
+                {all ? "Overview" : day === today ? "Today" : "Agenda"}
+              </small>
+              <h2>{all ? "All tasks" : namedDay(day)}</h2>
+            </div>
+            <button className="secondary" onClick={() => showAll(!all)}>
+              {all ? (
+                <>
+                  <CalendarDays />
+                  Day view
+                </>
+              ) : (
+                <>
+                  <ListChecks />
+                  All tasks
+                </>
+              )}
+            </button>
+          </div>
+          {planned.map((g) => (
+            <button
+              key={g.id}
+              className="row scheduled-link"
+              onClick={() => modal({ kind: "plan", gameId: g.id })}
+            >
+              <Gamepad2 size={16} />
+              {g.name}
+              <small>{clockLabel(g.schedule?.time)}</small>
+            </button>
+          ))}
+          {entries.length > 0 ? (
+            <>
+              <div className="row completion">
+                <progress
+                  aria-label="Task progress"
+                  max={entries.length}
+                  value={completed}
+                />
+                <small>
+                  {completed} of {entries.length} done
+                </small>
+              </div>
+              {entries.map((entry) => (
+                <TaskRow
+                  entry={entry}
+                  key={entry.task.id}
+                  today={today}
+                  showDate={all}
+                />
+              ))}
+            </>
+          ) : (
+            <div className="task-empty">
+              <span className="chip">
+                <CalendarCheck2 />
+              </span>
+              <h3>
+                {all
+                  ? "No tasks yet"
+                  : planned.length
+                    ? "No tasks scheduled"
+                    : "Nothing scheduled"}
+              </h3>
+              <p>
+                {filter
+                  ? "Try another filter or schedule a task."
+                  : "Plan a personal task or link one to a project."}
+              </p>
+              <button className="secondary" onClick={open}>
+                <Plus />
+                Schedule task
+              </button>
+              {upcoming && (
+                <button
+                  className="row next-task"
+                  onClick={() => focus(upcoming.date)}
+                >
+                  <span className="truncate">
+                    Next · {namedDay(upcoming.date)} · {upcoming.task.title}
+                  </span>
+                  <ChevronRight size={15} />
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+        <aside className="card task-calendar">
+          <div className="row between">
+            <h3>
+              {asDate(day).toLocaleDateString("en-US", {
+                month: "long",
+                year: "numeric",
+              })}
+            </h3>
+            <div className="row">
+              <Icon
+                icon={ChevronLeft}
+                label="Previous month"
+                onClick={() => focus(changeMonth(day, -1))}
+              />
+              <Icon
+                icon={ChevronRight}
+                label="Next month"
+                onClick={() => focus(changeMonth(day, 1))}
+              />
+            </div>
+          </div>
+          <div className="month-grid">
+            {weekDays.map((name) => (
+              <small key={name}>{name.slice(0, 2)}</small>
+            ))}
+            {monthGrid(day).map((d) => {
+              const due = filtered.filter((t) => occurs(t, d));
+              const pending = due.filter(
+                (t) => !t.completed.includes(d),
+              ).length;
+              const gameCount = filter
+                ? 0
+                : games.filter((g) => dueOn(g.schedule, d)).length;
+              const label =
+                namedDay(d) +
+                (gameCount ? " · " + gameCount + " game(s)" : "") +
+                (due.length ? " · " + pending + " remaining" : "");
+              return (
+                <button
+                  key={d}
+                  className={
+                    d.slice(0, 7) !== day.slice(0, 7) ? "adjacent" : ""
+                  }
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={!all && d === day}
+                  aria-current={d === today ? "date" : undefined}
+                  onClick={() => focus(d)}
+                >
+                  {asDate(d).getDate()}
+                  {!!gameCount && <i className="game-dot" />}
+                  {!!due.length && <i className={pending ? "" : "finished"} />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="row between calendar-key">
+            <small className="row">
+              <i />
+              Planned
+              <i className="finished" />
+              Done
+              <i className="game-dot" />
+              Games
+            </small>
+            <button className="secondary" onClick={() => focus(today)}>
+              Today
+            </button>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+export function TodayTasks({ date }: { date: Date }) {
+  const tasks = useHub((s) => s.data.tasks);
+  const day = localDay(date);
+  const pending = agenda(tasks, day, day).filter((e) => !e.done);
+  if (!pending.length) return null;
+  return (
+    <button
+      className="row task-brief"
+      onClick={() => go("Tasks")}
+      title={pending.map((e) => e.task.title).join("\n")}
+    >
+      <CalendarCheck2 size={15} />
+      {pending.length} {pending.length === 1 ? "task" : "tasks"} due
+    </button>
+  );
+}
+
+export function TaskReminders() {
+  useEffect(() => {
+    const seen = new Set<string>();
+    let previousMinute = "";
+    function check() {
+      const now = new Date(),
+        date = localDay(now),
+        time = now.toTimeString().slice(0, 5);
+      if (previousMinute !== date + time) {
+        seen.clear();
+        previousMinute = date + time;
+      }
+      const due = data().tasks.filter(
+        (t) =>
+          t.time === time &&
+          occurs(t, date) &&
+          !t.completed.includes(date) &&
+          !seen.has(t.id),
+      );
+      const games = data().games.filter(
+        (g) =>
+          !g.hidden &&
+          g.schedule?.time === time &&
+          dueOn(g.schedule, date) &&
+          !seen.has("game:" + g.id),
+      );
+      games.forEach((g) => seen.add("game:" + g.id));
+      if (due.length || games.length) {
+        due.forEach((t) => seen.add(t.id));
+        reminder(
+          "Due now · " +
+            [
+              ...due.map((t) => t.title),
+              ...games.map((g) => "Play " + g.name),
+            ].join(" · "),
+        );
+      }
+    }
+    check();
+    const timer = window.setInterval(check, 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return null;
+}
