@@ -4,12 +4,19 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      build_run:
+        description: "Optional previous push run ID for re-testing this repository's Windows artifacts"
+        type: string
+        required: false
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
+    if: inputs.build_run == ''
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
@@ -35,39 +42,69 @@ jobs:
             release/SHA256SUMS.txt
   install:
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.build_run != '')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [installed, portable]
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      - name: Validate requested artifact source
+        if: inputs.build_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        shell: pwsh
+        run: |
+          if ($BUILD_RUN = $env:BUILD_RUN -as [long]) {
+            $source = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | ConvertFrom-Json
+            if ($source.event -ne 'push' -or $source.head_branch -ne 'main' -or $source.path -ne '.github/workflows/windows.yml') { throw 'Expected a Windows push build from main' }
+            Write-Output "Testing build from $($source.head_sha)"
+          } else { throw 'Expected a numeric run ID' }
       - uses: actions/download-artifact@v4
         with:
           name: MakiHub-Windows-x64
-      - name: Verify downloads, install and launch on a fresh runner
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run || github.run_id }}
+      - name: Verify package, startup and shutdown on a fresh runner
         shell: pwsh
+        env:
+          PACKAGE: ${{ matrix.package }}
         run: |
           foreach ($line in Get-Content SHA256SUMS.txt) {
             $hash, $file = $line -split '  ', 2
             if ((Get-FileHash -LiteralPath $file).Hash -ne $hash) { throw "Hash mismatch for $file" }
           }
-          Expand-Archive MakiHub-Windows-x64.zip -DestinationPath portable
           $installer = Get-Item *-setup.exe
-          $target = Join-Path $env:RUNNER_TEMP 'MakiHub'
-          $setup = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$target" -Wait -PassThru -WindowStyle Hidden
-          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
-          $exe = Join-Path $target 'makihub.exe'
-          # Tauri patches the installer payload with its bundle type. Test each build independently.
-          $portable = (Resolve-Path portable/MakiHub/MakiHub.exe).Path
-          foreach ($path in @($exe, $portable)) {
-            $version = (Get-Item -LiteralPath $path).VersionInfo.FileVersion
-            if (!$version -or !$installer.Name.StartsWith("MakiHub_" + (($version.Split('.')[0..2]) -join '.') + "_")) { throw "Unexpected version $version" }
-            $app = Start-Process -FilePath $path -PassThru
-            for ($i = 0; $i -lt 45; $i++) {
-              Start-Sleep -Seconds 1
-              $app.Refresh()
-              if ($app.HasExited) { throw "Exited during startup" }
-              if ($app.MainWindowHandle -ne 0 -and $app.Responding) { break }
-            }
-            if ($app.MainWindowHandle -eq 0 -or !$app.Responding) { throw 'No responsive window' }
-            $null = $app.CloseMainWindow()
-            if (!$app.WaitForExit(15000)) { throw 'Window failed to close' }
-            Write-Output "Verified launch and exit of $path"
+          if ($env:PACKAGE -eq 'installed') {
+            $target = Join-Path $env:RUNNER_TEMP 'MakiHub'
+            $setup = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$target" -Wait -PassThru -WindowStyle Hidden
+            if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+            $path = Join-Path $target 'makihub.exe'
+          } else {
+            Expand-Archive MakiHub-Windows-x64.zip -DestinationPath portable
+            $path = (Resolve-Path portable/MakiHub/MakiHub.exe).Path
           }
+          $version = (Get-Item -LiteralPath $path).VersionInfo.FileVersion
+          if (!$version -or !$installer.Name.StartsWith("MakiHub_" + (($version.Split('.')[0..2]) -join '.') + "_")) { throw "Unexpected version $version" }
+          $app = Start-Process -FilePath $path -PassThru
+          # WebView2 can create a transient window before the Tauri window is shown.
+          $ready = 0
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 1
+            $app.Refresh()
+            if ($app.HasExited) { throw "Exited during startup with $($app.ExitCode)" }
+            Write-Output "Window $($app.MainWindowHandle) '$($app.MainWindowTitle)' responding $($app.Responding)"
+            if ($app.MainWindowTitle -eq 'MakiHub' -and $app.Responding) { $ready++ } else { $ready = 0 }
+            if ($ready -ge 5) { break }
+          }
+          if ($ready -lt 5) { throw 'No responsive MakiHub window' }
+          Write-Output "Verified $env:PACKAGE launcher $version"
+          if (!$app.CloseMainWindow()) { throw 'Windows rejected the close request' }
+          if (!$app.WaitForExit(45000)) {
+            $app.Refresh()
+            throw "Shutdown timed out. Current window '$($app.MainWindowTitle)' ($($app.MainWindowHandle))"
+          }
+          if ($app.ExitCode -ne 0) { throw "Unsuccessful exit $($app.ExitCode)" }
+          Write-Output "Verified graceful exit"
