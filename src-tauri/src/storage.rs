@@ -132,12 +132,16 @@ pub async fn pick_cover(app: AppHandle) -> Res<Option<String>> {
     )))
 }
 #[tauri::command]
-pub async fn export_backup(app: AppHandle, data: String) -> Res<bool> {
+pub async fn export_backup(app: AppHandle, data: String, shared: Option<bool>) -> Res<bool> {
     let Some(file) = app
         .dialog()
         .file()
         .add_filter("JSON", &["json"])
-        .set_file_name("MakiHub-backup.json")
+        .set_file_name(if shared.unwrap_or(false) {
+            "MakiHub-shared.json"
+        } else {
+            "MakiHub-backup.json"
+        })
         .blocking_save_file()
     else {
         return Ok(false);

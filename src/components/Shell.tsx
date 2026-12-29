@@ -13,6 +13,7 @@ import {
 import { data, go, useHub, flush, type Page, notify } from "../stores/hub";
 import { desktop, win } from "../lib/desktop";
 import { Icon } from "./ui";
+import { BellButton } from "../features/home/Brief";
 import { TimerStatus } from "../features/tasks/Tools";
 import { PlayingStatus } from "../features/games/Playing";
 const nav = [
@@ -36,6 +37,7 @@ export function Sidebar({ page }: { page: Page }) {
       {items.map(([name, Glyph, shortcut]) => (
         <button
           key={name}
+          aria-label={name}
           title={name + " (Ctrl+" + shortcut + ")"}
           className={page === name ? "active" : ""}
           aria-current={page === name ? "page" : undefined}
@@ -66,6 +68,7 @@ export function Titlebar() {
         MakiHub
       </span>
       <TimerStatus />
+      <BellButton />
       <PlayingStatus />
       {desktop && (
         <div className="row window-controls">

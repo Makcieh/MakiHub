@@ -54,15 +54,20 @@ jobs:
           $setup = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$target" -Wait -PassThru -WindowStyle Hidden
           if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
           $exe = Join-Path $target 'makihub.exe'
-          if ((Get-FileHash $exe).Hash -ne (Get-FileHash portable/MakiHub/MakiHub.exe).Hash) {
-            throw 'Installed and portable apps differ'
+          # Tauri patches the installer payload with its bundle type. Test each build independently.
+          $portable = (Resolve-Path portable/MakiHub/MakiHub.exe).Path
+          foreach ($path in @($exe, $portable)) {
+            $version = (Get-Item -LiteralPath $path).VersionInfo.FileVersion
+            if (!$version -or !$installer.Name.StartsWith("MakiHub_" + (($version.Split('.')[0..2]) -join '.') + "_")) { throw "Unexpected version $version" }
+            $app = Start-Process -FilePath $path -PassThru
+            for ($i = 0; $i -lt 45; $i++) {
+              Start-Sleep -Seconds 1
+              $app.Refresh()
+              if ($app.HasExited) { throw "Exited during startup" }
+              if ($app.MainWindowHandle -ne 0 -and $app.Responding) { break }
+            }
+            if ($app.MainWindowHandle -eq 0 -or !$app.Responding) { throw 'No responsive window' }
+            $null = $app.CloseMainWindow()
+            if (!$app.WaitForExit(15000)) { throw 'Window failed to close' }
+            Write-Output "Verified launch and exit of $path"
           }
-          $app = Start-Process -FilePath $exe -PassThru
-          for ($i = 0; $i -lt 45; $i++) {
-            Start-Sleep -Seconds 1
-            $app.Refresh()
-            if ($app.HasExited) { throw "Exited during startup" }
-            if ($app.MainWindowHandle -ne 0 -and $app.Responding) { break }
-          }
-          if ($app.MainWindowHandle -eq 0 -or !$app.Responding) { throw 'No responsive window' }
-          $null = $app.CloseMainWindow()

@@ -27,10 +27,12 @@ export function Palette() {
     [index, set] = useState(0);
   const tracks = [
     ...new Map(
-      [...liked, ...queue, ...playlists.flatMap((l) => l.tracks)].map((t) => [
-        t.video,
-        t,
-      ]),
+      [
+        ...(useHub.getState().data.localTracks ?? []),
+        ...liked,
+        ...queue,
+        ...playlists.flatMap((l) => l.tracks),
+      ].map((t) => [t.video, t]),
     ).values(),
   ];
   const items = [

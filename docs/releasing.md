@@ -6,7 +6,7 @@ The installer and portable build share the same library and single-instance lock
 
 1. Keep the version aligned across `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` and `src-tauri/tauri.conf.json`. Record changes in [the changelog](../CHANGELOG.md).
 2. On Windows x64, run `npm ci`, `npm test`, `npm run release` and `npm run test:ui`. Tauri may download NSIS tools on the first build.
-3. Run `cargo test --locked --release --manifest-path src-tauri/Cargo.toml`. The [Windows workflow](../.github/workflows/windows.yml) also builds on a fresh runner, verifies checksums, compares the installed and portable executable, and checks that the installed app opens a responsive window on a second runner.
+3. Run `cargo test --locked --release --manifest-path src-tauri/Cargo.toml`. The [Windows workflow](../.github/workflows/windows.yml) also builds on a fresh runner, verifies checksums, checks the version resources, and launches and closes both the installed and portable apps on a second runner.
 
 ## Optional signing
 

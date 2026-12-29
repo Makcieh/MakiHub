@@ -1,4 +1,7 @@
-﻿import { useEffect, useState } from "react";
+﻿import { Cover } from "./Library";
+import { Progress } from "../home/HomePlayer";
+import { Pencil } from "lucide-react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import {
   LogicalSize,
@@ -9,12 +12,19 @@ import { listen } from "@tauri-apps/api/event";
 import {
   Maximize2,
   PictureInPicture2,
-  Play,
   Trash2,
   FolderInput,
 } from "lucide-react";
 import { desktop, native, win } from "../../lib/desktop";
-import { data, notify, prefs, remove, update, useHub } from "../../stores/hub";
+import {
+  data,
+  modal,
+  notify,
+  prefs,
+  remove,
+  update,
+  useHub,
+} from "../../stores/hub";
 import { next, play, playList, toggle } from "../../stores/player";
 import { topSongs } from "../../lib/activity";
 import { Art, Controls, Volume } from "../../components/MiniPlayer";
@@ -35,8 +45,8 @@ export async function floating(on: boolean) {
       if (maximized) await w.unmaximize();
       original = await w.innerSize();
       position = await w.outerPosition();
-      await w.setMinSize(new LogicalSize(330, 160));
-      await w.setSize(new LogicalSize(370, 174));
+      await w.setMinSize(new LogicalSize(350, 194));
+      await w.setSize(new LogicalSize(380, 212));
       await w.setAlwaysOnTop(true);
     } else {
       await w.setAlwaysOnTop(false);
@@ -73,6 +83,7 @@ export function FloatingPlayer() {
         />
       </div>
       <Controls />
+      <Progress />
       <div className="row justify-center">
         <Volume />
       </div>
@@ -209,7 +220,7 @@ export function PlaylistFolders() {
                 className="row flex-1 min-w-0 text-left"
                 onClick={() => playList(l)}
               >
-                <Play size={16} />
+                <Cover list={l} />
                 <span className="min-w-0">
                   <b className="block truncate">{l.name}</b>
                   <small>
@@ -218,6 +229,11 @@ export function PlaylistFolders() {
                   </small>
                 </span>
               </button>
+              <Icon
+                icon={Pencil}
+                label="Edit playlist"
+                onClick={() => modal({ kind: "listEditor", list: l.id })}
+              />
               <Icon
                 icon={FolderInput}
                 label="Move to folder"

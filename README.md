@@ -16,7 +16,18 @@ Launch a game, queue a playlist, or pick up a project where you left off.
 
 </div>
 
-![MakiHub Home with the game launcher, music player, pinned project and search](docs/images/dashboard.png)
+![MakiHub Home with next task, daily progress, game launcher and music player](docs/images/dashboard.png)
+
+## New in 1.1 · Public beta
+
+Start a focus session from Home, drag a task into your week or bring your own music. **Ctrl + J** adds a task and **Ctrl + I** opens Focus. Try typing `Review website every Monday at 9 AM` in Tasks.
+
+<table>
+<tr><td width="50%"><img src="docs/images/music.png" alt="Local music and a draggable queue"></td><td width="50%"><img src="docs/images/week.png" alt="Weekly task planner with time blocks"></td></tr>
+<tr><td align="center"><b>Local playback and library search</b></td><td align="center"><b>Drag tasks between days and hours</b></td></tr>
+</table>
+
+[Explore the new controls, storage and sync options](docs/guide.md#whats-new-in-11)
 
 ## One Monday in MakiHub
 
@@ -42,7 +53,7 @@ MakiHub runs on **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runti
 | **Portable** · `MakiHub-Windows-x64.zip` | Extract the entire folder and run `MakiHub.exe`. Keep any included DLL beside it. Settings still live in your Windows profile. |
 | **Checksums** · `SHA256SUMS.txt` | Compare the asset's SHA-256 value with `Get-FileHash .\MakiHub-Windows-x64.zip` in PowerShell. |
 
-> The initial beta build is unsigned. Windows may display a publisher warning. Check the download source before running any executable. GitHub's **Source code** archives contain the project files.
+> The Windows beta builds are unsigned. Windows may display a publisher warning. Check the download source before running any executable. GitHub's **Source code** archives contain the project files.
 
 ## Explore the dashboard
 
@@ -50,7 +61,7 @@ MakiHub runs on **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runti
 | --- | --- |
 | **Home** | Rearrange widgets, pin shortcuts and choose a theme, wallpaper, slideshow or muted video. |
 | **Games** | Scan Steam, Epic and supported Windows launchers. Add an EXE or shortcut, organize collections, track sessions and send a normal close request to a recognized game. |
-| **Music** | Paste YouTube links, save playlists, reorder the queue and use an always-on-top player. |
+| **Music** | Import local audio, load your own LRC files, paste YouTube links, customize playlists and use the floating player. |
 | **Projects** | Open a site, repository, Explorer or VS Code. Keep notes, tasks, uptime samples and deployment history together. |
 | **Tasks** | Share a calendar with your gaming plans. Drag tasks across a daily board, repeat them on selected days and track habits. |
 

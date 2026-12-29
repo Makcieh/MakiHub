@@ -128,7 +128,7 @@ function PlaybackStatus() {
   );
 }
 
-function Progress() {
+export function Progress() {
   const { duration, elapsed } = usePlayer();
   return (
     <div className="row timeline">
@@ -188,7 +188,7 @@ function Artwork({ track }: { track: Track }) {
   );
   const label = track.artist ? track.title + " — " + track.artist : track.title;
   const src =
-    quality === "large"
+    quality === "large" && !track.video.startsWith("local:")
       ? "https://i.ytimg.com/vi/" + track.video + "/maxresdefault.jpg"
       : thumbnail(track);
   function fallback() {

@@ -21,6 +21,7 @@ import { GameCard, addGame } from "../games/Games";
 import { addProject } from "../projects/Projects";
 import { ProjectShortcuts } from "../projects/ProjectLogo";
 import { addSong } from "../music/Music";
+import { Brief } from "./Brief";
 import { HomePlayer } from "./HomePlayer";
 import { play } from "../../stores/player";
 import { Landscape } from "./Landscape";
@@ -90,9 +91,10 @@ export function Home() {
         >
           <Search size={17} />
           <span className="flex-1 text-left">Search anything</span>
-          <kbd>Ctrl K</kbd>
+          <kbd>Ctrl {(prefs.keys?.search ?? "k").toUpperCase()}</kbd>
         </button>
       </div>
+      <Brief date={date} />
       {mode !== "Focus" && mode !== "Chill" && (
         <TodayGames games={games} date={date} />
       )}

@@ -20,10 +20,13 @@ import { native, desktop, openWeb, win } from "../lib/desktop";
 export type Page =
   "Home" | "Games" | "Music" | "Projects" | "Settings" | "Tasks";
 export type Modal =
+  | { kind: "details"; game: Game }
+  | { kind: "listEditor"; list: string }
+  | { kind: "inbox" }
   | { kind: "board"; day: string }
   | { kind: "workspace"; projectId: string }
   | { kind: "customize" | "habits" | "timer" | "modes" }
-  | { kind: "task"; item?: Task; day?: string; projectId?: string }
+  | { kind: "task"; at?: string; item?: Task; day?: string; projectId?: string }
   | { kind: "game"; item?: Game }
   | { kind: "plan"; gameId?: string; day?: string }
   | { kind: "focus" | "playing" | "queue" | "expanded" }
@@ -48,6 +51,7 @@ type Hub = {
   page: Page;
   modal: Modal | null;
   toast: string;
+  undo?: () => void;
   health: Record<string, Health | null>;
   projectIcons: Record<string, string[]>;
   error: string;
@@ -68,10 +72,16 @@ export const data = () => useHub.getState().data;
 export const go = (page: Page) => useHub.setState({ page, modal: null });
 export const modal = (modal: Modal | null) => useHub.setState({ modal });
 let timer: number;
-export function notify(msg: unknown) {
+export function notify(msg: unknown, undo?: () => void) {
   clearTimeout(timer);
-  useHub.setState({ toast: String(msg instanceof Error ? msg.message : msg) });
-  timer = window.setTimeout(() => useHub.setState({ toast: "" }), 4000);
+  useHub.setState({
+    undo,
+    toast: String(msg instanceof Error ? msg.message : msg),
+  });
+  timer = window.setTimeout(
+    () => useHub.setState({ toast: "", undo: undefined }),
+    undo ? 9000 : 4000,
+  );
 }
 let pending = Promise.resolve();
 export const flush = () => pending;
@@ -188,7 +198,18 @@ function observeGames(
   samples = new Map([...running.values()].map((v) => [v.session, now]));
   checkpoint = now;
 }
-export function reminder(text: string) {
+export let quietFocus = false;
+export function silence(value: boolean) {
+  quietFocus = value;
+}
+export function reminder(text: string, urgent = false) {
+  update({
+    inbox: [
+      { message: text, at: Date.now(), id: crypto.randomUUID() },
+      ...(data().inbox ?? []),
+    ].slice(0, 150),
+  });
+  if (quietFocus && !urgent) return;
   notify(text);
   if (desktop && data().prefs.alerts)
     void native("desktop_alert", { message: text }).catch(notify);
@@ -319,7 +340,8 @@ export function remove(
         ? "Linked tasks will be kept as personal tasks. Only the project entry is removed."
         : "This only removes the entry from MakiHub.",
     label: "Remove",
-    action: () =>
+    action: () => {
+      const previous = data();
       update({
         [kind]: data()[kind].filter((i) => i.id !== item.id),
         ...(kind === "projects" && {
@@ -327,10 +349,39 @@ export function remove(
             t.projectId === item.id ? { ...t, projectId: undefined } : t,
           ),
         }),
-      }),
+      });
+      notify("Removed " + item.name, () => {
+        if (!data()[kind].some((x) => x.id === item.id)) {
+          const removed = previous[kind].find((x) => x.id === item.id);
+          if (removed)
+            update({
+              [kind]: [removed, ...data()[kind]],
+              ...(kind === "projects" && {
+                tasks: data().tasks.map((t) =>
+                  !t.projectId &&
+                  previous.tasks.some(
+                    (s) => s.id === t.id && s.projectId === item.id,
+                  )
+                    ? { ...t, projectId: item.id }
+                    : t,
+                ),
+              }),
+            });
+        }
+        notify("Restored");
+      });
+    },
   });
 }
-export const visit = (url: string) => openWeb(url).catch(notify);
+export const visit = (url: string) => {
+  if (data().projects.some((p) => p.url === url))
+    update({
+      projects: data().projects.map((p) =>
+        p.url === url ? { ...p, opened: Date.now() } : p,
+      ),
+    });
+  return openWeb(url).catch(notify);
+};
 function saveCheck(url: string, status: Health) {
   if (!data().projects.some((p) => p.url === url)) return;
   update({

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Dialog, Icon, Field } from "../../components/ui";
 import { data, modal, update, useHub, visit } from "../../stores/hub";
+import { ProjectTools } from "./ProjectTools";
 import { native } from "../../lib/desktop";
 import { web } from "../../lib/model";
 import { agenda } from "../../lib/tasks";
@@ -43,13 +44,26 @@ async function github(repo: string) {
       );
     return res.json();
   };
-  const [runs, deployments] = await Promise.allSettled([
+  const [runs, deployments, commits] = await Promise.allSettled([
     get("/actions/runs?per_page=8"),
     get("/deployments?per_page=5"),
+    get("/commits?per_page=8"),
   ]);
-  if (runs.status === "rejected" && deployments.status === "rejected")
+  if (
+    runs.status === "rejected" &&
+    deployments.status === "rejected" &&
+    commits.status === "rejected"
+  )
     throw runs.reason;
   const rows: Release[] = [];
+  if (commits.status === "fulfilled")
+    for (const c of commits.value)
+      rows.push({
+        title: c.commit.message.split("\n")[0],
+        date: c.commit.author.date,
+        state: "Commit · " + c.sha.slice(0, 7),
+        url: c.html_url,
+      });
   if (runs.status === "fulfilled")
     for (const r of runs.value.workflow_runs ?? [])
       rows.push({
@@ -91,6 +105,11 @@ export function Workspace({ id }: { id: string }) {
     }
   }
   useEffect(() => {
+    update({
+      projects: data().projects.map((x) =>
+        x.id === id ? { ...x, opened: Date.now() } : x,
+      ),
+    });
     void local("read");
   }, [id]);
   const stats = p.checks ?? [],
@@ -153,6 +172,7 @@ export function Workspace({ id }: { id: string }) {
             Edit project
           </button>
         </div>
+        <ProjectTools project={p} linked={!!folder} />
         <section>
           <div className="row between">
             <h3>Local workspace</h3>

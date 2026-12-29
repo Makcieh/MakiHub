@@ -1,3 +1,5 @@
+import { localSong, audioStore, localArt } from "../lib/sound";
+import { localDay } from "../lib/plan";
 import { create } from "zustand";
 import { data, modal, notify, prefs, update } from "./hub";
 import { moveQueue, type Playlist, type Track } from "../lib/model";
@@ -25,6 +27,7 @@ export function sleepTimer(minutes: number) {
     request++;
     pendingList = undefined;
     player?.pauseVideo();
+    audio.pause();
     state({ sleepUntil: 0, playing: false, loading: false });
     notify("Sleep timer finished");
   }, delay);
@@ -47,7 +50,9 @@ let active = "",
   request = 0;
 export const current = () => data().queue[data().index];
 export const thumbnail = (track: Track) =>
-  "https://i.ytimg.com/vi/" + track.video + "/mqdefault.jpg";
+  localSong(track.video)
+    ? localArt(track.video)
+    : "https://i.ytimg.com/vi/" + track.video + "/mqdefault.jpg";
 export const unknownTrack = (video: string): Track => ({
   video,
   title: "YouTube · " + video,
@@ -128,7 +133,12 @@ function init() {
             resolve(target);
           },
           onStateChange: ({ data: code, target }) => {
-            if (target !== player) return;
+            if (
+              target !== player ||
+              localSong(active) ||
+              (!active && !pendingList)
+            )
+              return;
             state({ playing: code === 1, loading: code === 3 });
             if (code === 1) {
               syncInfo(target);
@@ -137,6 +147,7 @@ function init() {
             if (code === 0 && !pendingList && active) next(1, true);
           },
           onError: ({ data: code }) => {
+            if (localSong(active)) return;
             pendingList = undefined;
             active = "";
             state({ loading: false, playing: false });
@@ -147,6 +158,7 @@ function init() {
             );
           },
           onAutoplayBlocked: () => {
+            if (localSong(active)) return;
             state({ loading: false, playing: false });
             notify("Press play to start YouTube playback.");
           },
@@ -168,6 +180,10 @@ function init() {
   return ready;
 }
 setInterval(() => {
+  if (localSong(active)) {
+    state({ elapsed: audio.currentTime, duration: audio.duration || 0 });
+    return;
+  }
   if (!player || (!active && !pendingList)) return;
   if (pendingList || usePlayer.getState().playing) syncInfo(player);
   state({
@@ -175,6 +191,46 @@ setInterval(() => {
     duration: player.getDuration() || 0,
   });
 }, 600);
+const audio = new Audio();
+let context: AudioContext | undefined, analyser: AnalyserNode | undefined;
+export function levels() {
+  return analyser;
+}
+function wake() {
+  if (!context) {
+    context = new AudioContext();
+    analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    context.createMediaElementSource(audio).connect(analyser);
+    analyser.connect(context.destination);
+  }
+  void context.resume();
+}
+audio.onplaying = () => {
+  if (localSong(active)) {
+    state({ loading: false, playing: true });
+    logSong();
+  }
+};
+audio.onpause = () => {
+  if (localSong(active)) state({ playing: false });
+};
+audio.onended = () => {
+  if (localSong(active)) next(1, true);
+};
+function unload() {
+  audio.pause();
+  if (audio.src) URL.revokeObjectURL(audio.src);
+  audio.removeAttribute("src");
+  audio.load();
+}
+setInterval(() => {
+  if (usePlayer.getState().playing) {
+    const key = localDay();
+    const days = data().listenSeconds ?? {};
+    update({ listenSeconds: { ...days, [key]: (days[key] ?? 0) + 15 } });
+  }
+}, 15000);
 async function load(track?: Track, list?: Playlist) {
   heard = false;
   const seq = ++request;
@@ -182,6 +238,22 @@ async function load(track?: Track, list?: Playlist) {
   pendingList = undefined;
   state({ loading: true, elapsed: 0, duration: 0, playing: false });
   try {
+    unload();
+    if (track && localSong(track.video)) {
+      player?.pauseVideo();
+      active = track.video;
+      wake();
+      const file = await audioStore(active);
+      if (seq !== request) return;
+      if (!(file instanceof Blob))
+        throw Error(
+          "Audio unavailable on this PC. Import the original file again.",
+        );
+      audio.src = URL.createObjectURL(file);
+      volume();
+      await audio.play();
+      return;
+    }
     const p = await init();
     if (seq !== request) return;
     if (list?.list) {
@@ -197,7 +269,9 @@ async function load(track?: Track, list?: Playlist) {
       p.loadVideoById(track.video);
     }
   } catch (e) {
-    ready = undefined;
+    if (seq !== request) return;
+    if (!localSong(active)) ready = undefined;
+    else active = "";
     state({ loading: false });
     notify(e);
   }
@@ -208,6 +282,7 @@ export function stop(clearTimer = true) {
   active = "";
   pendingList = undefined;
   player?.stopVideo();
+  unload();
   state({
     playing: false,
     elapsed: 0,
@@ -237,6 +312,14 @@ export function enqueue(track: Track, soon = false) {
   notify(soon ? "Playing next" : "Added to queue");
 }
 export function toggle() {
+  if (localSong(active) && active === current()?.video && audio.src) {
+    if (!audio.paused) audio.pause();
+    else {
+      wake();
+      void audio.play().catch(notify);
+    }
+    return;
+  }
   if (usePlayer.getState().playing) {
     player?.pauseVideo();
     return;
@@ -288,7 +371,8 @@ export function dropTrack(i: number) {
 }
 export function seek(elapsed: number) {
   if (active) {
-    player?.seekTo(elapsed, true);
+    if (localSong(active)) audio.currentTime = elapsed;
+    else player?.seekTo(elapsed, true);
     state({ elapsed });
   }
 }
@@ -298,6 +382,8 @@ export function volume(
 ) {
   if (level !== data().prefs.volume || muted !== data().prefs.muted)
     prefs({ volume: level, muted });
+  audio.volume = level / 100;
+  audio.muted = muted;
   player?.setVolume(level);
   if (muted) player?.mute();
   else player?.unMute();

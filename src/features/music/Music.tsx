@@ -1,8 +1,20 @@
+import {
+  FilePicker,
+  Shelves,
+  Spectrum,
+  Lyrics,
+  library,
+  removeAudio,
+} from "./Library";
+import { localSong } from "../../lib/sound";
+import { Progress } from "../home/HomePlayer";
+import { thumbnail } from "../../stores/player";
 import { FloatButton, History, PlaylistFolders } from "./Extras";
 import { useState } from "react";
 import { YouTubeLibrary } from "./YouTube";
 import {
-  Youtube,
+  Maximize2,
+  GripVertical,
   Plus,
   ArrowUp,
   ArrowDown,
@@ -128,9 +140,11 @@ export function SongDialog({ playlist = false }: { playlist?: boolean }) {
 export function TrackRows({
   tracks,
   queue = false,
+  local = false,
 }: {
   tracks: Track[];
   queue?: boolean;
+  local?: boolean;
 }) {
   const index = useHub((s) => s.data.index);
   return (
@@ -138,13 +152,28 @@ export function TrackRows({
       {tracks.map((track, i) => (
         <div
           className={"track row " + (queue && index === i ? "active" : "")}
+          draggable={queue}
+          onDragStart={(e) => {
+            if (queue) e.dataTransfer.setData("text/queue", String(i));
+          }}
+          onDragOver={(e) => {
+            if (queue) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            const v = e.dataTransfer.getData("text/queue");
+            if (queue && /^\d+$/.test(v) && Number(v) < tracks.length)
+              reorder(Number(v), i);
+          }}
           key={track.video + i}
         >
           <button
             className="row text-left flex-1 min-w-0"
+            aria-label={"Play " + track.title}
             title={"Play " + track.title}
             onClick={() => play(tracks, i)}
           >
+            {queue && <GripVertical size={14} />}
             <Art track={track} />
             <span className="min-w-0">
               <b className="truncate block">{track.title}</b>
@@ -186,6 +215,13 @@ export function TrackRows({
                 onClick={() => enqueue(track)}
               />
               <Like track={track} />
+              {local && (
+                <Icon
+                  icon={X}
+                  label="Remove local audio"
+                  onClick={() => removeAudio(track)}
+                />
+              )}
             </>
           )}
         </div>
@@ -195,7 +231,15 @@ export function TrackRows({
 }
 // Keep the host node mounted across navigation. The API owns its iframe.
 export function Music() {
-  const { queue, index, liked, playlists } = useHub((s) => s.data);
+  const d = useHub((s) => s.data);
+  const { queue, index, liked, playlists, localTracks = [] } = d;
+  const [search, set] = useState("");
+  const query = search.trim().toLowerCase();
+  const found = query
+    ? library(d).filter((t) =>
+        (t.title + " " + t.artist).toLowerCase().includes(query),
+      )
+    : [];
   const { playing, loading } = usePlayer();
   const [tab, select] = useState("Queue");
   const track = queue[index];
@@ -204,10 +248,7 @@ export function Music() {
       <Heading title="Music">
         <div className="row">
           <FloatButton />
-          <button className="secondary" onClick={() => select("YouTube")}>
-            <Youtube />
-            YouTube library
-          </button>
+          <FilePicker />
           <button className="primary" onClick={addSong}>
             <Plus />
             Add music
@@ -216,12 +257,29 @@ export function Music() {
       </Heading>
       <div className="music-layout">
         <section className="card now">
-          <h2>Now playing</h2>
+          {track && (
+            <img alt="" className="audio-halo" src={thumbnail(track)} />
+          )}
+          <div className="row between">
+            <h2>Now playing</h2>
+            {track && (
+              <Icon
+                label="Immersive player"
+                icon={Maximize2}
+                onClick={() => modal({ kind: "expanded" })}
+              />
+            )}
+          </div>
           <div className="stage">
             <div
               id="youtube"
-              className={track || playing || loading ? "" : "concealed"}
+              className={
+                !localSong(track?.video) && (track || playing || loading)
+                  ? ""
+                  : "concealed"
+              }
             />
+            {track && localSong(track.video) && <Spectrum track={track} />}
             {!track && !loading && !playing && (
               <div className="record">
                 <div />
@@ -237,15 +295,28 @@ export function Music() {
             </div>
             {track && <Like track={track} />}
           </div>
+          {track && <Progress />}
           <Controls />
+          {track && <Lyrics key={track.video} track={track} />}
         </section>
         <section className="card tracks">
+          <input
+            className="song-search"
+            type="search"
+            placeholder="Search songs, artists and playlists"
+            aria-label="Search music"
+            value={search}
+            onChange={(e) => set(e.target.value)}
+          />
           <div className="segmented">
-            {["Queue", "Playlists", "Liked tracks", "History", "YouTube"].map(
+            {["Queue", "Playlists", "Liked", "Local", "History", "YouTube"].map(
               (t) => (
                 <button
                   key={t}
-                  onClick={() => select(t)}
+                  onClick={() => {
+                    set("");
+                    select(t);
+                  }}
                   className={tab === t ? "selected" : ""}
                 >
                   {t}
@@ -253,10 +324,28 @@ export function Music() {
               ),
             )}
           </div>
-          <div hidden={tab !== "YouTube"}>
+          <div hidden={!!query || tab !== "YouTube"}>
             <YouTubeLibrary active={tab === "YouTube"} />
           </div>
-          {tab === "History" ? (
+          {query ? (
+            <>
+              <small>
+                {found.length} matching tracks · Playlist results below
+              </small>
+              <TrackRows tracks={found} />
+            </>
+          ) : tab === "Local" ? (
+            localTracks.length ? (
+              <TrackRows tracks={localTracks} local />
+            ) : (
+              <Empty icon={Music2} title="Your music, on this PC">
+                <p>
+                  Import MP3, FLAC, WAV, OGG or M4A. A copy stays on this PC.
+                </p>
+                <FilePicker />
+              </Empty>
+            )
+          ) : tab === "History" ? (
             <History />
           ) : tab === "YouTube" ? null : tab === "Queue" ? (
             queue.length ? (
@@ -278,7 +367,7 @@ export function Music() {
                 </button>
               </Empty>
             )
-          ) : tab === "Liked tracks" ? (
+          ) : tab === "Liked" ? (
             liked.length ? (
               <TrackRows tracks={liked} />
             ) : (
@@ -298,6 +387,7 @@ export function Music() {
           )}
         </section>
       </div>
+      <Shelves query={query} />
     </>
   );
 }

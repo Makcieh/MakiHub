@@ -30,7 +30,7 @@ import {
 } from "../../stores/hub";
 import { Stats } from "./Stats";
 import { backlog } from "../../lib/model";
-import { ChartColumn, Shuffle } from "lucide-react";
+import { ChartColumn, Shuffle, Info } from "lucide-react";
 import { Schedule } from "./Planner";
 import { gameAction } from "../../lib/playing";
 import { planLabel, clockLabel } from "../../lib/plan";
@@ -54,6 +54,10 @@ export function GameCard({
   }
   return (
     <article
+      onContextMenu={(e) => {
+        e.preventDefault();
+        modal({ kind: "details", game: g });
+      }}
       className={"game " + (list ? "list " : "") + (home ? "home-game" : "")}
     >
       <button
@@ -115,6 +119,11 @@ export function GameCard({
       {!home && (
         <>
           <div className="game-plan-tools row">
+            <Icon
+              icon={Info}
+              label={"Details for " + g.name}
+              onClick={() => modal({ kind: "details", game: g })}
+            />
             <Icon
               label={g.focus ? "Remove from Focus" : "Add to Focus"}
               size={16}
@@ -204,6 +213,7 @@ export function Games() {
     [platform, filter] = useState("All platforms"),
     [fav, only] = useState(false),
     [sort, order] = useState("Recently played");
+  const [wishes, wish] = useState(false);
   const [tab, setTab] = useState("All games");
   const [collection, setCollection] = useState(""),
     [status, setStatus] = useState(""),
@@ -214,6 +224,7 @@ export function Games() {
   const focus = games.filter((g) => g.focus);
   const pool = tab === "Focus" ? focus : games;
   function selectTab(name: string) {
+    wish(false);
     if (name === tab) return;
     setTab(name);
     search("");
@@ -229,6 +240,7 @@ export function Games() {
         g.name.toLowerCase().includes(query.toLowerCase()) &&
         (platform === "All platforms" || platform === g.platform) &&
         (!fav || g.favorite) &&
+        (!wishes || g.wishlist) &&
         (!collection || g.collection === collection) &&
         (!status || g.status === status),
     )
@@ -243,6 +255,15 @@ export function Games() {
     <>
       <Heading title="Games">
         <div className="row">
+          <button
+            className={wishes ? "primary" : "secondary"}
+            onClick={() => {
+              selectTab("All games");
+              wish(!wishes);
+            }}
+          >
+            Wishlist
+          </button>
           {hidden > 0 && (
             <button
               className="secondary"
@@ -420,7 +441,16 @@ export function Games() {
               />
             </div>
           </div>
-          {filtered.length ? (
+          {scanning && !games.length ? (
+            <div
+              className="game-grid scanning-load"
+              aria-label="Scanning your games"
+            >
+              {Array.from({ length: 5 }, (_, i) => (
+                <div key={i} />
+              ))}
+            </div>
+          ) : filtered.length ? (
             <div className={listView ? "stack" : "game-grid"}>
               {filtered.map((g) => (
                 <GameCard

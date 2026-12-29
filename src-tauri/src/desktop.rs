@@ -177,3 +177,62 @@ pub async fn workspace(
     command.arg(dir).spawn().map_err(|e| e.to_string())?;
     Ok(Some(dir.display().to_string()))
 }
+
+#[tauri::command]
+pub async fn workspace_status(
+    app: AppHandle,
+    project: String,
+    port: Option<u16>,
+) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    let file = crate::storage::path(&app, "workspaces.json")?;
+    let folders: BTreeMap<String, PathBuf> =
+        serde_json::from_slice(&fs::read(file).map_err(|e| e.to_string())?)
+            .map_err(|_| "Cannot read workspace folders")?;
+    let dir = folders
+        .get(&project)
+        .filter(|d| d.is_dir())
+        .ok_or("Link a local project folder first.")?;
+    let git = PathBuf::from(std::env::var_os("ProgramFiles").ok_or("Program Files unavailable")?)
+        .join("Git/cmd/git.exe");
+    let mut result = if !git.is_file() {
+        "Git for Windows unavailable".to_string()
+    } else if !dir.join(".git").exists() {
+        "No local Git repository".to_string()
+    } else {
+        let output = Command::new(git)
+            .current_dir(dir)
+            .creation_flags(0x08000000)
+            .args([
+                "--no-optional-locks",
+                "-c",
+                "core.fsmonitor=false",
+                "status",
+                "--porcelain=v1",
+                "--branch",
+                "--ignore-submodules=all",
+            ])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if output.status.success() {
+            let text = String::from_utf8_lossy(&output.stdout);
+            let mut lines = text.lines();
+            let branch = lines.next().unwrap_or_default().trim_start_matches("## ");
+            format!("{} · {} pending changes", branch, lines.count())
+        } else {
+            "Git status unavailable".to_string()
+        }
+    };
+    if let Some(port) = port.filter(|p| *p > 0) {
+        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+        let online =
+            std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(800))
+                .is_ok();
+        result.push_str(&format!(
+            " · localhost:{} {}",
+            port,
+            if online { "listening" } else { "offline" }
+        ));
+    }
+    Ok(result)
+}

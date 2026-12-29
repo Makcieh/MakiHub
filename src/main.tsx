@@ -1,13 +1,17 @@
+import { useFocus } from "./features/tasks/Focus";
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter/index.css";
 import "./styles.css";
+import { Inbox } from "./features/home/Brief";
+import { GameDetails, GameRules } from "./features/games/Details";
 import { Home } from "./features/home/Home";
 import { PlayerDialog } from "./features/home/HomePlayer";
 import { Games } from "./features/games/Games";
 import { PlayingDialog } from "./features/games/Playing";
 import { FocusDialog, PlanDialog } from "./features/games/Planner";
 import { GameDialog } from "./features/games/GameDialog";
+import { Editor } from "./features/music/Library";
 import { Music, SongDialog } from "./features/music/Music";
 import { Projects, ProjectDialog } from "./features/projects/Projects";
 import { Settings } from "./features/settings/Settings";
@@ -47,11 +51,18 @@ import {
 import { Backdrop } from "./features/settings/Studio";
 import { useState } from "react";
 import "./upgrade.css";
+import "./studio.css";
 import { toggle } from "./stores/player";
 const pages = { Home, Games, Music, Projects, Settings, Tasks };
 function Overlay() {
   const m = useHub((s) => s.modal);
   switch (m?.kind) {
+    case "details":
+      return <GameDetails game={m.game} />;
+    case "inbox":
+      return <Inbox />;
+    case "listEditor":
+      return <Editor id={m.list} />;
     case "timer":
       return (
         <Dialog title="Focus timer">
@@ -73,7 +84,14 @@ function Overlay() {
     case "modes":
       return <ModeSchedule />;
     case "task":
-      return <TaskDialog item={m.item} day={m.day} projectId={m.projectId} />;
+      return (
+        <TaskDialog
+          at={m.at}
+          item={m.item}
+          day={m.day}
+          projectId={m.projectId}
+        />
+      );
     case "queue":
     case "expanded":
       return <PlayerDialog expanded={m.kind === "expanded"} />;
@@ -141,7 +159,21 @@ function App() {
       }
       if (useHub.getState().modal || useHub.getState().data.prefs.setupPending)
         return;
-      if (e.ctrlKey && e.key.toLowerCase() === "k") {
+      const shortcut = useHub.getState().data.prefs.keys ?? {};
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.repeat) {
+        const key = e.key.toLowerCase();
+        if (key === (shortcut.task ?? "j")) {
+          e.preventDefault();
+          modal({ kind: "task" });
+          return;
+        }
+        if (key === (shortcut.focus ?? "i")) {
+          e.preventDefault();
+          modal({ kind: "timer" });
+          return;
+        }
+      }
+      if (e.ctrlKey && e.key.toLowerCase() === (shortcut.search ?? "k")) {
         e.preventDefault();
         modal({ kind: "palette" });
       }
@@ -162,15 +194,35 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    document.querySelector("main")?.scrollTo(0, 0);
+    const el = document.querySelector("main");
+    el?.scrollTo(0, 0);
+    if (
+      !useHub.getState().data.prefs.reduceMotion &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      el?.animate(
+        [
+          { opacity: 0.45, transform: "translateY(4px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 180 },
+      );
   }, [page]);
   const View = pages[page];
-  const mode = activeMode(prefs, clock);
+  const focusing = useFocus((s) => s.length > 0 && !s.rest);
+  const gaming = useHub((s) => !!s.running.size && !!s.data.prefs.autoGaming);
+  const mode = focusing
+    ? "Focus"
+    : gaming
+      ? "Gaming"
+      : activeMode(prefs, clock);
   const light = mode !== "Night" && prefs.light;
   return (
     <ModeContext.Provider value={mode}>
       <div
         data-mode={mode}
+        data-compact-nav={prefs.compactNav}
+        data-quiet={prefs.reduceMotion}
         className={
           "app " +
           (compact ? "compact " : "") +
@@ -191,12 +243,13 @@ function App() {
       >
         <Backdrop />
         <MusicKeys />
+        <GameRules />
         {compact && <FloatingPlayer />}
         <TaskReminders />
         <Titlebar />
         <Sidebar page={page} />
         <main>
-          <div className="content">
+          <div className="content" data-page={page}>
             {error && <p className="error">{error}</p>}
             {page !== "Music" && <View />}
             <div hidden={page !== "Music"}>
@@ -209,7 +262,15 @@ function App() {
         <UpdateCheck />
         {toast && (
           <div role="status" className="toast">
-            {toast}
+            {toast}{" "}
+            {useHub.getState().undo && (
+              <button
+                className="on ml-3"
+                onClick={() => useHub.getState().undo?.()}
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
       </div>

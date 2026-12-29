@@ -96,6 +96,9 @@ const imageData = z
 export const taskSchema = z.object({
   id,
   title: z.string().trim().min(1).max(160),
+  notes: z.string().optional(),
+  label: z.string().optional(),
+  end: clockTime,
   projectId: id.optional(),
   start: z.iso.date(),
   time: clockTime,
@@ -118,6 +121,11 @@ export const startPages = [
 ] as const;
 const game = base.extend({
   collection: z.string().optional(),
+  wishlist: z.boolean().optional(),
+  pauseMusic: z.boolean().optional(),
+  limit: z.number().nonnegative().optional(),
+  goal: z.number().nonnegative().optional(),
+  banner: imageData.optional(),
   status: z.enum(backlog).optional(),
   focus: z.boolean().optional(),
   schedule: playSchedule.optional(),
@@ -141,6 +149,12 @@ const game = base.extend({
 });
 export const projectSchema = base.extend({
   url,
+  opened: z.number().optional(),
+  playlist: id.optional(),
+  deadline: z.iso.date().optional(),
+  port: z.number().int().min(1).max(65535).optional(),
+  links: z.array(z.object({ name: id, url })).optional(),
+  milestones: z.array(z.object({ name: id, done: z.boolean() })).optional(),
   notes: z.string().optional(),
   checks: z
     .array(
@@ -155,11 +169,12 @@ export const projectSchema = base.extend({
   sourceId: z.string().optional(),
 });
 const track = z.object({
-  video: z.string().regex(/^[\w-]{11}$/),
+  video: z.string().regex(/^(?:[\w-]{11}|local:[a-f0-9-]{36})$/),
   title: id,
   artist: z.string(),
 });
 const playlist = z.object({
+  cover: imageData.optional(),
   id,
   name: id,
   list: z
@@ -194,6 +209,32 @@ export const schema = z
       .array(z.object({ id, name: id, dates: z.array(z.iso.date()) }))
       .optional(),
     journal: z.string().optional(),
+    archive: z.array(taskSchema).optional(),
+    templates: z.array(taskSchema).optional(),
+    sessions: z
+      .array(
+        z.object({
+          day: z.iso.date(),
+          title: z.string(),
+          task: z.string(),
+          projectId: id.optional(),
+          seconds: z.number().nonnegative(),
+        }),
+      )
+      .optional(),
+    inbox: z
+      .array(
+        z.object({
+          id,
+          at: z.number(),
+          message: id,
+          again: z.number().optional(),
+          read: z.boolean().optional(),
+        }),
+      )
+      .optional(),
+    localTracks: z.array(track).optional(),
+    listenSeconds: z.record(z.string(), z.number()).optional(),
     liked: z.array(track),
     playlists: z.array(playlist).refine(unique),
     queue: z.array(track),
@@ -202,6 +243,17 @@ export const schema = z
       name: z.string(),
       setupPending: z.boolean().optional(),
       checkUpdates: z.boolean().optional(),
+      dailyFocus: z.number().optional(),
+      dailyPlay: z.number().optional(),
+      dailyMusic: z.number().optional(),
+      focusLength: z.number().int().min(1).max(180).optional(),
+      focusList: id.optional(),
+      quiet: z.boolean().optional(),
+      autoGaming: z.boolean().optional(),
+      hideBrief: z.boolean().optional(),
+      compactNav: z.boolean().optional(),
+      reduceMotion: z.boolean().optional(),
+      keys: z.record(z.string(), z.string()).optional(),
       light: z.boolean(),
       theme: z.enum(themes).optional(),
       wallpaper: imageData.optional(),

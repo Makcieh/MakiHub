@@ -17,6 +17,7 @@ import {
 } from "../../lib/model";
 import { Studio, Automation } from "./Studio";
 import { Appearance } from "./Appearance";
+import { Preferences } from "./Preferences";
 import { About } from "./Welcome";
 import {
   scanGames,
@@ -259,6 +260,7 @@ export function Settings() {
         </div>
         <div className="stack">
           <StartupSettings />
+          <Preferences />
           <About />
           <Automation />
           <CloudSettings />

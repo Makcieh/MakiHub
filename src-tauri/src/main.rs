@@ -82,7 +82,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             windows_startup,
-            desktop::desktop_alert, desktop::workspace, desktop::music_keys,cloud::page_history,
+            desktop::workspace_status, desktop::desktop_alert, desktop::workspace, desktop::music_keys,cloud::page_history,
             launcher::launch_game,
             launcher::pick_launch_file,
             launcher::game_icon,

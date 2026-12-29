@@ -4,6 +4,24 @@
 
 A Windows x64 desktop hub built with Tauri 2, Rust, React, TypeScript, Vite and Tailwind. Use the desktop build for local scanning, launching, backups, Cloudflare sync, and tray controls.
 
+## What's new in 1.1
+
+**Home** shows your next unfinished task and three daily progress bars. Select the task to choose a focus session. Expand the overview to see recent projects, upcoming project deadlines, music, scheduled games and seven days of activity. Bars show progress relative to the current targets. Listening time is estimated in 15-second intervals. Under **Settings → Daily dashboard**, change goals, hide the overview, collapse the sidebar, reduce motion or change the default Ctrl+K, Ctrl+J and Ctrl+I shortcuts.
+
+**Music → Import audio** saves a local copy to this Windows profile's WebView storage. Choose MP3, WAV, FLAC, M4A, OGG or AAC files supported by your WebView runtime. A filename like *Artist - Title.wav* supplies the artist and title. Open Local to play or remove a stored copy. Removing it also removes its entries in the queue, local playlists, favorites and history. Your original file is untouched. Keep your originals. Neither library backups nor the shared copy transfer audio or timed lyrics.
+
+Search for a track or artist across the queue, likes, local tracks, playlists and history. Playlist name results appear below the player. Drag queue rows or use the arrow controls. Edit saved playlists with the pencil. A linked YouTube playlist follows its source. Save the loaded queue as a separate playlist to edit its contents. On repeat ranks tracks in listening history, Fresh likes uses the latest 30 likes and Rediscover selects favorites outside the last 30 distinct songs. The audio visualizer works with local playback. Choose **Synced lyrics** to load your own LRC file with minute and second tags.
+
+**Tasks** accepts quick entries ending in today, tomorrow, daily, weekdays or every weekday name, followed by an optional time. Try *Review website every Monday at 9 AM*. Open Week to select a day and hour or drag an existing one-time task. Time blocks preserve duration and stay within a single day. Edit the series to change recurring dates. Open a task to set an end time, notes and a label or save a reusable template. The archive shows completion rates, saved focus sessions and tasks you can restore.
+
+**Focus** starts from a task's play button or Ctrl+I. Select a task, duration and optional playlist. Linked folders can be opened in VS Code on request. Starting a session takes you to the Focus dashboard. Finish saves the elapsed time. Reset discards it. Quiet reminders stay in the bell inbox. Snoozing schedules another alert while MakiHub runs. The active timer lives in memory until you quit.
+
+**Game details** open from the information icon or a right-click. Set a custom banner, mark a game in your library for the wishlist and set a goal or reminder limit in minutes. Limits never close games. Music can pause when a chosen game is detected and resume when it closes. Automatic Gaming layout is optional. Focus sessions have priority.
+
+**Projects → Manage → Workspace** lets you set a deadline, checklist of milestones, bookmarks and a focus playlist. Use the Git and server check to inspect a trusted linked repository and a chosen local port on demand. The check looks for Git for Windows under Program Files and reports whether the loopback port accepts connections. Load history also queries recent public GitHub commits.
+
+**Settings → Sync between PCs** supports manual sharing. Save a copy in a private folder you already sync between devices. On the other PC, merge that file. Matching IDs use the incoming tasks, habits and online playlists. Existing local tracks stay on the receiving PC. Likes are combined. Archived tasks stay archived and removing an item on one PC does not delete it elsewhere. Back up before merging. The file is plain JSON and may include private notes, music metadata and custom covers. This feature does not create a cloud account or run a background sync service.
+
 ## First launch
 
 The first time you open MakiHub, choose a name, a theme and a starting layout. Use defaults to leave your name blank. You can change the display name in Settings and switch layouts on Home. Existing profiles skip this screen.
@@ -36,7 +54,7 @@ On Home, the sliders next to the mode selector open **Customize dashboard**. Dra
 ## Activity, music and productivity
 
 - In **Games**, edit a game to set a collection and backlog stage. **Pick for me** suggests a game from the filtered list. **Statistics** counts detected game sessions observed while MakiHub runs, including in the tray. It splits sessions at local midnight and skips long observation gaps. The heatmap covers 20 weeks. Totals are estimates and exclude time before tracking began.
-- **Tasks** includes a daily board, a 25-minute focus timer with 5-minute breaks, habit streaks, priorities and subtasks. Drag cards between columns or choose their status. The calendar includes game schedules alongside personal and project work. Windows reminders for timed tasks, game plans and the focus timer are optional under **Settings → Desktop controls**.
+- **Tasks** includes a daily board, a selectable focus timer with 5-minute breaks, habit streaks, priorities and subtasks. Drag cards between columns or choose their status. The calendar includes game schedules alongside personal and project work. Windows reminders for timed tasks, game plans and the focus timer are optional under **Settings → Desktop controls**.
 - **Music → History** shows the last 5,000 starts and ranks songs within that history. Use the folder icon in Playlists to assign a folder. Clear the folder field to ungroup a playlist. With a song queued, **Float** turns the window into an always-on-top player. Use Escape or the expand icon to return. Enable global shortcuts in Desktop controls for Ctrl+Alt+Space and Ctrl+Alt+Left or Right.
 
 ## Project workspace

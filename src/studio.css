@@ -1,0 +1,695 @@
+.app.light {
+  --tag-light: 35%;
+}
+.app[data-compact-nav="true"] {
+  grid-template-columns: 58px minmax(0, 1fr);
+}
+.app[data-compact-nav="true"] .rail {
+  padding: 9px 5px;
+}
+.app[data-compact-nav="true"] .rail button {
+  height: 49px;
+  font-size: 0;
+  gap: 0;
+}
+.app[data-quiet="true"] *,
+.app[data-quiet="true"] *::before,
+.app[data-quiet="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.brief,
+.game-banner,
+.sheet,
+.project-tools {
+  min-width: 0;
+}
+.brief {
+  margin: 0 0 21px;
+  background:
+    linear-gradient(112deg, var(--tint), transparent 54%), var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.brief-main {
+  display: grid;
+  grid-template-columns: minmax(145px, 1fr) auto auto;
+  gap: clamp(12px, 2.5vw, 38px);
+  align-items: center;
+  padding: 14px 17px;
+}
+.brief-next {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brief-next small,
+.brief-next b {
+  display: block;
+}
+.brief-next small {
+  color: var(--accent);
+  font-weight: 550;
+  margin-bottom: 2px;
+}
+.brief-symbol {
+  flex: none;
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--btn);
+  color: #171326;
+}
+.brief-next:hover .brief-symbol {
+  filter: brightness(1.1);
+}
+.goal {
+  width: clamp(52px, 6vw, 86px);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  text-align: left;
+}
+.goal span.row {
+  gap: 5px;
+}
+.goal:first-child,
+.week-bars i:first-child {
+  --meter: var(--accent);
+}
+.goal:nth-child(2),
+.week-bars i:nth-child(2) {
+  --meter: #52c9a7;
+}
+.goal:last-child,
+.week-bars i:last-child {
+  --meter: #e8ab60;
+}
+.goal svg {
+  color: var(--meter);
+}
+.goal progress,
+.studio-timer progress,
+.game-banner ~ progress {
+  display: block;
+  height: 5px;
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  appearance: none;
+  margin-top: 8px;
+  transition: all 0.3s;
+}
+.goal progress::-webkit-progress-bar,
+.studio-timer progress::-webkit-progress-bar,
+.game-banner ~ progress::-webkit-progress-bar {
+  background: var(--track);
+}
+.goal progress::-webkit-progress-value,
+.studio-timer progress::-webkit-progress-value,
+.game-banner ~ progress::-webkit-progress-value {
+  background: var(--meter, var(--accent));
+  border-radius: 5px;
+  transition: width 0.3s;
+}
+.brief-actions.row {
+  gap: 4px;
+}
+.brief-actions .icon:hover,
+.bell:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.brief-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  border-top: 1px solid var(--line);
+  padding: 20px;
+}
+.brief-more h3 {
+  font-size: 14px;
+}
+.resume {
+  min-width: 0;
+}
+.resume button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  margin-top: 9px;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.resume button:hover {
+  color: var(--accent);
+}
+.week-bars {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  text-align: center;
+}
+.week-bars span {
+  display: flex;
+  gap: 3px;
+  height: 64px;
+  align-items: end;
+  justify-content: center;
+}
+.week-bars i {
+  width: 6px;
+  min-height: 3px;
+  border-radius: 6px;
+  background: var(--meter);
+}
+.bell {
+  padding: 7px;
+  border-radius: 10px;
+  position: relative;
+}
+.bell b {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  background: var(--btn);
+  color: #15151a;
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 20px;
+}
+.notice {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+}
+.notice .row {
+  font-size: 12px;
+  color: var(--muted);
+}
+.notice button.secondary {
+  font-size: 12px;
+  padding: 7px;
+  height: auto;
+}
+.sheet.card {
+  padding: 22px;
+}
+.sheet h2 {
+  font-size: 18px;
+}
+.sheet p {
+  font-size: 13px;
+}
+.sheet .board {
+  margin-top: 16px;
+  min-height: 325px;
+}
+.sheet .board section {
+  padding: 16px;
+  min-width: 0;
+}
+.sheet .board article {
+  padding: 16px;
+}
+.group-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0;
+}
+.label-chip {
+  border-radius: 6px;
+  background: var(--sub);
+  font-size: 11px;
+  padding: 3px 7px;
+  margin-left: 5px;
+}
+.capture.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 7px 10px 7px 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 15px;
+  margin: 14px 0 18px;
+  gap: 8px;
+}
+.capture input:not([type="range"]) {
+  flex: 1;
+  height: 35px;
+  border: 0;
+  background: none;
+  padding: 0 4px;
+}
+.capture select {
+  width: min(25%, 220px);
+}
+.capture svg {
+  color: var(--accent);
+}
+.plan-tabs .segmented {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.plan-tabs .segmented button {
+  padding: 0 12px;
+}
+.week-scroll {
+  overflow: auto;
+}
+.week-table {
+  display: grid;
+  grid-template-columns: 50px repeat(7, minmax(94px, 1fr));
+  gap: 4px;
+  text-align: center;
+  font-size: 12px;
+}
+.week-table > b {
+  padding: 10px 0;
+}
+.week-table .slot {
+  background: var(--sub);
+  border-radius: 7px;
+  min-height: 45px;
+  position: relative;
+  display: grid;
+  align-items: start;
+  padding: 3px;
+  gap: 2px;
+}
+.week-table .slot:hover {
+  background: var(--tint);
+}
+.slot-add {
+  opacity: 0;
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  width: 20px;
+}
+.slot:hover .slot-add,
+.slot-add:focus-visible {
+  opacity: 1;
+}
+.week-table small {
+  align-self: center;
+  font-size: 11px;
+}
+.block-task {
+  overflow-wrap: anywhere;
+  text-align: left;
+  border-radius: 6px;
+  background: var(--tint);
+  border-left: 2px solid var(--accent);
+  padding: 4px 7px 6px;
+  font-weight: 500;
+  min-width: 0;
+}
+.block-task[draggable="true"],
+.track[draggable="true"] {
+  cursor: grab;
+}
+.block-task small {
+  display: block;
+  color: var(--accent);
+}
+dialog:has(.task-editor) {
+  margin: 0 0 0 auto;
+  max-height: 100dvh;
+  height: 100dvh;
+  border-radius: 22px 0 0 22px;
+}
+.task-editor textarea {
+  width: 100%;
+  min-height: 64px;
+}
+.studio-timer {
+  min-width: 0;
+}
+.studio-timer .row {
+  gap: 6px;
+}
+.studio-timer button.primary,
+.studio-timer button.secondary {
+  padding: 0 10px;
+  font-size: 13px;
+}
+.studio-timer .switch-row {
+  font-size: 13px;
+}
+.studio-timer h3 {
+  overflow-wrap: anywhere;
+}
+.studio-timer select {
+  width: 100%;
+  min-width: 0;
+}
+.studio-timer > strong {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(36px, 4vw, 64px);
+  letter-spacing: -0.05em;
+}
+.app[data-mode="Focus"] .widget-Focus .widget-inner {
+  background: linear-gradient(to bottom, var(--tint), transparent), var(--card);
+}
+.music-layout .now {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 15px;
+}
+.audio-halo {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 115%;
+  object-fit: cover;
+  filter: blur(45px);
+  opacity: 0.22;
+  z-index: -1;
+}
+.music-layout .tracks {
+  max-height: min(640px, 65vh);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.tracks .song-search {
+  margin-bottom: 12px;
+}
+.music-layout .tracks .segmented {
+  display: flex;
+  overflow-x: auto;
+  max-width: 100%;
+  gap: 2px;
+}
+.music-layout .tracks .segmented button {
+  height: 32px;
+  flex: 1 0 auto;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.music-layout .tracks .track {
+  gap: 4px;
+}
+.music-layout .tracks .track > button:first-child {
+  gap: 6px;
+}
+.music-layout .track .icon {
+  width: 26px;
+  height: 28px;
+}
+.music-layout .tracks .track:has(.active),
+.track[draggable="true"]:hover {
+  background: var(--tint);
+}
+.shelves {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+  min-width: 0;
+}
+.shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(115px, 12vw, 170px);
+  gap: 16px;
+  overflow: auto;
+  padding-bottom: 12px;
+}
+.shelf > *,
+.shelf button {
+  min-width: 0;
+  text-align: left;
+  width: 100%;
+  font-size: 13px;
+}
+.shelf .art,
+.sleeve-grid {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(140deg, var(--tint), var(--sub));
+  transition: filter 0.2s;
+}
+.sleeve-grid.quad {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.sleeve-grid img,
+.shelf .art img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.shelf button:hover :is(.art, .sleeve-grid) {
+  filter: brightness(1.2);
+}
+.shelf b,
+.shelf small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shelf b {
+  margin-top: 8px;
+}
+dialog .sleeve-grid {
+  width: 80px;
+  flex: none;
+}
+.stage .local-stage {
+  width: 100%;
+  height: 100%;
+  border-radius: 16px;
+  background-position: center;
+  background-size: cover;
+  display: flex;
+  align-items: end;
+}
+.local-stage canvas {
+  width: 100%;
+  height: 55%;
+}
+.lyrics {
+  text-align: center;
+  display: grid;
+  font-size: 13px;
+  gap: 8px;
+}
+.lyrics summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.lyrics b,
+.lyrics small {
+  display: block;
+  margin-bottom: 8px;
+}
+.lyrics input {
+  font-size: 12px;
+}
+.now .timeline,
+.floating .timeline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.timeline small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.now .timeline input,
+.floating .timeline input {
+  flex: 1;
+  min-width: 0;
+}
+.game-banner {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: end;
+  min-height: 200px;
+  border-radius: 17px;
+  overflow: hidden;
+  background: var(--tint);
+  padding: 18px;
+  color: white;
+}
+.game-banner img,
+.game-banner:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.game-banner:before {
+  content: "";
+  background: linear-gradient(transparent, #090911f2);
+  z-index: -1;
+}
+.game-banner :is(p, small) {
+  color: #ddd;
+}
+.game-banner h2 {
+  margin: 6px 0;
+}
+.project-tools {
+  display: grid;
+  gap: 12px;
+}
+.project-tools .row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.goal-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.app .toast {
+  pointer-events: auto;
+}
+@media (max-width: 1080px) {
+  .brief-main {
+    gap: 12px;
+    padding: 13px;
+  }
+  .brief-actions .icon {
+    width: 27px;
+  }
+  .goals.row {
+    gap: 9px;
+  }
+  .plan-tabs .segmented button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .tracks.card,
+  .now.card {
+    padding: 15px;
+  }
+  .music-layout .tracks .segmented button {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 820px) {
+  .brief-main,
+  .brief-more {
+    grid-template-columns: 1fr;
+  }
+  .brief-actions {
+    flex-wrap: wrap;
+  }
+  .music-layout,
+  .task-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.agenda-group > h3,
+.done-tasks summary {
+  font-weight: 600;
+  font-size: 13px;
+  margin: 17px 0 6px;
+  color: var(--muted);
+}
+.agenda-group > h3.danger {
+  color: #f78b88;
+}
+.done-tasks {
+  margin-top: 18px;
+}
+.done-tasks summary {
+  cursor: pointer;
+}
+.summary-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.summary-strip div {
+  display: grid;
+  gap: 5px;
+  background: var(--sub);
+  padding: 12px;
+  border-radius: 12px;
+}
+.summary-strip b {
+  font-size: 17px;
+  color: var(--accent);
+}
+.scanning-load > div {
+  height: 185px;
+  border-radius: 16px;
+  background: linear-gradient(
+    100deg,
+    var(--card) 30%,
+    var(--sub),
+    var(--card) 65%
+  );
+  background-size: 240%;
+  animation: scan 1.4s infinite linear;
+}
+@keyframes scan {
+  to {
+    background-position: -240% 0;
+  }
+}
+.track .sleeve-grid {
+  width: 42px;
+  flex: none;
+  border-radius: 9px;
+}
+dialog.wide:has(.immersive) {
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border: 0;
+  border-radius: 0;
+}
+dialog.wide .mix.immersive {
+  height: calc(100dvh - 80px);
+}
+.plan-tabs .segmented button {
+  height: 32px;
+}
+.week-table .slot {
+  min-height: 38px;
+}
+.studio-timer .row .primary,
+.studio-timer .row .secondary {
+  height: 34px;
+}

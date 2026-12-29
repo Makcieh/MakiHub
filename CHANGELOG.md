@@ -1,5 +1,23 @@
 # Changelog
 
+## MakiHub 1.1.0 · Public Beta 1
+
+**Start with Home.** Select a task to focus, expand the overview for your last seven days, or open the bell to snooze a reminder. Adjust daily goals and shortcuts in Settings.
+
+- **Music** adds audio imports, drag-and-drop queues, searchable tracks and playlists, automatic mixes, a local audio visualizer, LRC lyrics and a larger immersive player.
+- **Tasks** adds quick entry, an upcoming list, a weekly time grid, a full board, templates, notes and a recoverable archive. Try `Review website every Monday at 9 AM`.
+- **Focus** connects a task, optional playlist and linked project folder with a 25, 45, 60 or 90 minute session.
+- **Games and projects** gain game banners, playtime reminders, music automation, project milestones, bookmarks, Git status, commit history and local development port checks.
+- **Settings** includes compact navigation, reduced motion and manual cross-PC sharing through a private synced folder.
+
+### Windows x64 downloads
+
+Choose **MakiHub_1.1.0_x64-setup.exe** for installation or extract **MakiHub-Windows-x64.zip** and launch MakiHub.exe from the extracted folder. The ZIP requires WebView2. SHA256SUMS.txt covers both downloads.
+
+**Before upgrading**, export a backup and choose Quit MakiHub in the system tray. This beta is unsigned. Windows may show a publisher warning. Local audio and lyrics stay on the importing PC. Keep your originals. Playtime limits are reminders. Automatic update checks only show stable releases.
+
+[User guide](https://github.com/Makcieh/MakiHub/blob/v1.1.0-beta.1/docs/guide.md) · [Report a bug](https://github.com/Makcieh/MakiHub/issues/new?template=bug.yml)
+
 ## 1.0.0 · Public beta candidate
 
 - Set up a local profile with an optional name, four themes and a starting dashboard. Existing libraries keep their settings.

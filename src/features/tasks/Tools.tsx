@@ -1,124 +1,11 @@
-﻿import { useEffect, useState } from "react";
-import { create } from "zustand";
-import {
-  Check,
-  Circle,
-  RotateCcw,
-  Trash2,
-  Pause,
-  Play,
-  Plus,
-  Timer,
-} from "lucide-react";
+﻿import { useState } from "react";
+import { Check, Circle, Trash2, Plus } from "lucide-react";
 import { Dialog, Icon } from "../../components/ui";
-import { data, modal, update, useHub, reminder } from "../../stores/hub";
+import { data, modal, update, useHub } from "../../stores/hub";
 import { localDay } from "../../lib/plan";
 import { stage, moveTask, streak } from "../../lib/activity";
 import { agenda } from "../../lib/tasks";
-import { time } from "../../components/MiniPlayer";
-
-const timer = create(() => ({
-  end: 0,
-  remaining: 1500,
-  rest: false,
-  task: "",
-  count: 0,
-}));
-function useSeconds() {
-  const { end, remaining } = timer();
-  const [now, tick] = useState(Date.now);
-  useEffect(() => {
-    if (!end) return;
-    tick(Date.now());
-    const id = setInterval(() => tick(Date.now()), 500);
-    return () => clearInterval(id);
-  }, [end]);
-  return end
-    ? Math.max(0, Math.ceil((end - Math.max(now, Date.now())) / 1000))
-    : remaining;
-}
-export function TimerStatus() {
-  const { end, rest, count } = timer();
-  const seconds = useSeconds();
-  useEffect(() => {
-    if (end && seconds === 0) {
-      timer.setState({
-        end: 0,
-        rest: !rest,
-        remaining: rest ? 1500 : 300,
-        count: count + Number(!rest),
-      });
-      reminder(
-        rest
-          ? "Break finished · Ready to focus?"
-          : "Focus complete · Take five minutes",
-      );
-    }
-  }, [end, seconds, rest, count]);
-  return end ? (
-    <button className="row timer-chip" onClick={() => modal({ kind: "timer" })}>
-      <Timer size={14} />
-      {time(seconds)}
-    </button>
-  ) : null;
-}
-export function Pomodoro() {
-  const { end, rest, task, count } = timer();
-  const seconds = useSeconds();
-  const tasks = useHub((s) => s.data.tasks);
-  function reset(b: boolean) {
-    timer.setState({ end: 0, rest: b, remaining: b ? 300 : 1500 });
-  }
-  return (
-    <div className="pomodoro">
-      <div className="segmented task-repeat">
-        {["Focus", "Break"].map((v, i) => (
-          <button
-            key={v}
-            className={rest === !!i ? "selected" : ""}
-            onClick={() => reset(!!i)}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
-      <strong>{time(seconds)}</strong>
-      <select
-        aria-label="Focus task"
-        value={task}
-        onChange={(e) => timer.setState({ task: e.target.value })}
-      >
-        <option value="">Free focus</option>
-        {tasks.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.title}
-          </option>
-        ))}
-      </select>
-      <div className="row between">
-        <button
-          className="primary"
-          onClick={() =>
-            timer.setState(
-              end
-                ? { end: 0, remaining: seconds }
-                : { end: Date.now() + seconds * 1000 },
-            )
-          }
-        >
-          {end ? <Pause /> : <Play />}
-          {end ? "Pause" : "Start"}
-        </button>
-        <small>{count} finished</small>
-        <Icon
-          label="Reset timer"
-          icon={RotateCcw}
-          onClick={() => reset(rest)}
-        />
-      </div>
-    </div>
-  );
-}
+export { TimerStatus, Pomodoro, prepareFocus } from "./Focus";
 export function Habits() {
   const habits = useHub((s) => s.data.habits) ?? [],
     [name, set] = useState("");
@@ -200,10 +87,26 @@ export function Habits() {
   );
 }
 
-export function Board({ day }: { day: string }) {
+export function Board({
+  day,
+  inline = false,
+  filter = "",
+}: {
+  day: string;
+  inline?: boolean;
+  filter?: string;
+}) {
   const tasks = useHub((s) => s.data.tasks);
   const [date, select] = useState(day),
-    entries = agenda(tasks, localDay(), date);
+    entries = agenda(
+      tasks.filter(
+        (t) =>
+          !filter ||
+          (filter === "personal" ? !t.projectId : t.projectId === filter),
+      ),
+      localDay(),
+      date,
+    );
   const columns = ["To do", "In progress", "Done"];
   function move(id: string, to: string) {
     const entry = entries.find((e) => e.task.id === id);
@@ -214,8 +117,8 @@ export function Board({ day }: { day: string }) {
         ),
       });
   }
-  return (
-    <Dialog title="Task board" wide>
+  const body = (
+    <>
       <div className="row between">
         <input
           aria-label="Board date"
@@ -227,7 +130,13 @@ export function Board({ day }: { day: string }) {
         />
         <button
           className="primary"
-          onClick={() => modal({ kind: "task", day: date })}
+          onClick={() =>
+            modal({
+              kind: "task",
+              day: date,
+              projectId: filter && filter !== "personal" ? filter : undefined,
+            })
+          }
         >
           <Plus />
           New task
@@ -281,6 +190,13 @@ export function Board({ day }: { day: string }) {
           );
         })}
       </div>
+    </>
+  );
+  return inline ? (
+    <section className="sheet card">{body}</section>
+  ) : (
+    <Dialog title="Task board" wide>
+      {body}
     </Dialog>
   );
 }

@@ -18,3 +18,4 @@ credentials*.json
 library.json
 *.bak
 MakiHub-backup*.json
+MakiHub-shared*.json
