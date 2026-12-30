@@ -163,6 +163,8 @@ pub struct DetectedGame {
     pub(crate) executable: String,
     platform: String,
     art: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    icon: String,
 }
 
 fn discover_installed() -> Result<Vec<DetectedGame>, String> {
@@ -188,13 +190,18 @@ fn discover_installed() -> Result<Vec<DetectedGame>, String> {
     // Keep cover data out of backups and bound memory use on large installations.
     let mut remaining: u64 = 24 * 1024 * 1024;
     for game in &mut games {
-        let file = std::mem::take(&mut game.art);
-        let Some(bytes) = crate::artwork::read_local(&file, remaining) else {
-            continue;
-        };
-        if let Some((format, img)) = crate::artwork::image(&bytes) {
-            remaining -= img.len() as u64;
-            game.art = format!("data:image/{format};base64,{}", STANDARD.encode(img));
+        for (field, max) in [(&mut game.icon, 32 * 1024), (&mut game.art, 2 * 1024 * 1024)] {
+            let file = std::mem::take(field);
+            if file.is_empty() {
+                continue;
+            }
+            let Some(bytes) = crate::artwork::read_local(&file, remaining.min(max)) else {
+                continue;
+            };
+            if let Some((format, img)) = crate::artwork::image(&bytes) {
+                remaining -= img.len() as u64;
+                *field = format!("data:image/{format};base64,{}", STANDARD.encode(img));
+            }
         }
     }
     Ok(games)

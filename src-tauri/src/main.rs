@@ -6,6 +6,7 @@ mod corners;
 mod launcher;
 mod storage;
 mod desktop;
+mod maintenance;
 mod startup;
 mod running;
 mod youtube;
@@ -92,6 +93,7 @@ fn main() {
             launcher::scan_installed_games,
             cloud::check_project_status,
             cloud::fetch_cloudflare_projects,
+            maintenance::backups, maintenance::recovery, maintenance::update_installer,
             storage::load_data,
             storage::save_data,
             storage::export_backup,
@@ -104,6 +106,7 @@ fn main() {
             youtube::youtube_cancel,
             youtube::youtube_disconnect,
             youtube::youtube_playlists,
+            youtube::youtube_search,
             youtube::youtube_tracks
         ])
         .run(tauri::generate_context!())

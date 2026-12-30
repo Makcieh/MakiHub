@@ -129,6 +129,7 @@ const game = base.extend({
   status: z.enum(backlog).optional(),
   focus: z.boolean().optional(),
   schedule: playSchedule.optional(),
+  planMinutes: z.number().int().min(1).max(1440).optional(),
   source: id.optional(),
   hidden: z.boolean().optional(),
   target: id,
@@ -165,10 +166,12 @@ export const projectSchema = base.extend({
   repo: url.or(z.literal("")),
   category: z.enum(categories),
   description: z.string(),
+  watchDeploy: z.boolean().optional(),
   deployment: z.string().optional(),
   sourceId: z.string().optional(),
 });
 const track = z.object({
+  album: z.string().max(160).optional(),
   video: z.string().regex(/^(?:[\w-]{11}|local:[a-f0-9-]{36})$/),
   title: id,
   artist: z.string(),
@@ -182,6 +185,7 @@ const playlist = z.object({
     .regex(/^[\w-]+$/)
     .optional(),
   folder: z.string().optional(),
+  resumeIndex: z.number().int().nonnegative().optional(),
   tracks: z.array(track),
 });
 const unique = <T extends { id: string }>(items: T[]) =>
@@ -235,14 +239,29 @@ export const schema = z
       .optional(),
     localTracks: z.array(track).optional(),
     listenSeconds: z.record(z.string(), z.number()).optional(),
+    recentSearches: z.array(id).max(12).optional(),
+    savedSearches: z.array(id).optional(),
+    favoriteArtists: z.array(id).optional(),
     liked: z.array(track),
     playlists: z.array(playlist).refine(unique),
     queue: z.array(track),
     index: z.number().int().nonnegative(),
     prefs: z.object({
       name: z.string(),
+      skin: z.enum(["Classic", "Vinyl", "Poster", "Cassette"]).optional(),
+      equalizer: z
+        .enum(["Flat", "Warm", "Voice", "Bright", "Deep", "Custom"])
+        .optional(),
+      bands: z.array(z.number().min(-9).max(9)).length(5).optional(),
       setupPending: z.boolean().optional(),
       checkUpdates: z.boolean().optional(),
+      downloadUpdates: z.boolean().optional(),
+      backupDays: z
+        .union([z.literal(0), z.literal(1), z.literal(7)])
+        .optional(),
+      weeklyGoal: z.number().int().min(1).max(999).optional(),
+      playLimit: z.number().int().min(0).max(1440).optional(),
+      dynamicTheme: z.enum(["Time", "Music"]).optional(),
       dailyFocus: z.number().optional(),
       dailyPlay: z.number().optional(),
       dailyMusic: z.number().optional(),
@@ -321,6 +340,7 @@ export const defaults: Data = {
   prefs: {
     name: "",
     setupPending: true,
+    skin: "Vinyl",
     light: false,
     intensity: 30,
     blur: 3,
@@ -339,7 +359,7 @@ export const defaults: Data = {
 };
 export const detectedGame = game
   .pick({ name: true, kind: true, target: true, platform: true })
-  .extend({ source: id, art: z.string() });
+  .extend({ source: id, art: z.string(), icon: z.string().optional() });
 export type DetectedGame = z.infer<typeof detectedGame>;
 
 function launchKey(item: Pick<Game, "target" | "kind">) {
@@ -357,12 +377,21 @@ export function installedArtwork(found: DetectedGame[]) {
   for (const game of found) {
     byGame.set(game.source, game.art);
     if (game.art) byGame.set("target:" + launchKey(game), game.art);
+    if (game.icon) {
+      byGame.set("icon:" + game.source, game.icon);
+      byGame.set("icon:target:" + launchKey(game), game.icon);
+    }
   }
   return byGame;
 }
 
-export function gameArt(game: Game, installed: Map<string, string> | null) {
-  return installed?.get(game.source ?? "target:" + launchKey(game)) || "";
+export function gameArt(
+  game: Game,
+  installed: Map<string, string> | null,
+  icon = false,
+) {
+  const key = game.source ?? "target:" + launchKey(game);
+  return installed?.get(icon ? "icon:" + key : key) || "";
 }
 
 // Keep manual entries authoritative and retain history even if a drive is unplugged.

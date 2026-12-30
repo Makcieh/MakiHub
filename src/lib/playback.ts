@@ -1,3 +1,14 @@
+import type { Track as QueueItem } from "./model.ts";
+export function uniqueQueue(queue: QueueItem[], index: number) {
+  const seen = new Set<string>();
+  const items = queue.filter((track, i) => {
+    if (track.video === queue[index]?.video) return i === index;
+    if (seen.has(track.video)) return false;
+    seen.add(track.video);
+    return true;
+  });
+  return { queue: items, index: Math.max(0, items.indexOf(queue[index])) };
+}
 import type { Data } from "./model.ts";
 
 // Keep a single random draw per playback so the preview and the player agree.

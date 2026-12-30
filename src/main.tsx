@@ -1,5 +1,6 @@
+import { usePlayer } from "./stores/player";
 import { useFocus } from "./features/tasks/Focus";
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter/index.css";
 import "./styles.css";
@@ -7,14 +8,13 @@ import { Inbox } from "./features/home/Brief";
 import { GameDetails, GameRules } from "./features/games/Details";
 import { Home } from "./features/home/Home";
 import { PlayerDialog } from "./features/home/HomePlayer";
-import { Games } from "./features/games/Games";
+
 import { PlayingDialog } from "./features/games/Playing";
 import { FocusDialog, PlanDialog } from "./features/games/Planner";
-import { GameDialog } from "./features/games/GameDialog";
+
 import { Editor } from "./features/music/Library";
 import { Music, SongDialog } from "./features/music/Music";
-import { Projects, ProjectDialog } from "./features/projects/Projects";
-import { Settings } from "./features/settings/Settings";
+
 import { Welcome, UpdateCheck } from "./features/settings/Welcome";
 import { Tasks, TaskDialog, TaskReminders } from "./features/tasks/Tasks";
 import { Sidebar, Titlebar } from "./components/Shell";
@@ -22,7 +22,7 @@ import { MiniPlayer } from "./components/MiniPlayer";
 import { Dialog } from "./components/ui";
 import { Palette } from "./components/Palette";
 import { accents } from "./lib/model";
-import { desktop, win } from "./lib/desktop";
+import { desktop, native, win } from "./lib/desktop";
 import {
   scanGames,
   watchGames,
@@ -36,7 +36,7 @@ import {
 } from "./stores/hub";
 import { activeMode } from "./lib/activity";
 import { Board, Pomodoro, Habits } from "./features/tasks/Tools";
-import { Workspace } from "./features/projects/Workspace";
+
 import {
   MusicKeys,
   FloatingPlayer,
@@ -52,7 +52,33 @@ import { Backdrop } from "./features/settings/Studio";
 import { useState } from "react";
 import "./upgrade.css";
 import "./studio.css";
+import "./features/music/deck.css";
+import "./features/music/fit.css";
 import { toggle } from "./stores/player";
+const Settings = lazy(() =>
+  import("./features/settings/Settings").then((m) => ({ default: m.Settings })),
+);
+const Games = lazy(() =>
+  import("./features/games/Games").then((m) => ({ default: m.Games })),
+);
+const GameDialog = lazy(() =>
+  import("./features/games/GameDialog").then((m) => ({
+    default: m.GameDialog,
+  })),
+);
+const Workspace = lazy(() =>
+  import("./features/projects/Workspace").then((m) => ({
+    default: m.Workspace,
+  })),
+);
+const Projects = lazy(() =>
+  import("./features/projects/Projects").then((m) => ({ default: m.Projects })),
+);
+const ProjectDialog = lazy(() =>
+  import("./features/projects/Projects").then((m) => ({
+    default: m.ProjectDialog,
+  })),
+);
 const pages = { Home, Games, Music, Projects, Settings, Tasks };
 function Overlay() {
   const m = useHub((s) => s.modal);
@@ -208,6 +234,31 @@ function App() {
         { duration: 180 },
       );
   }, [page]);
+  useEffect(() => {
+    const days = prefs.backupDays;
+    if (!desktop || !days) return;
+    const run = () => void native("backups", { days }).catch(notify);
+    const start = setTimeout(run, 10000);
+    const timer = setInterval(run, 3600000);
+    return () => {
+      clearTimeout(start);
+      clearInterval(timer);
+    };
+  }, [prefs.backupDays]);
+  const watches = useHub((s) => s.data.projects.some((p) => p.watchDeploy));
+  useEffect(() => {
+    if (!desktop || !watches) return;
+    const run = () =>
+      void import("./lib/deployments")
+        .then((m) => m.watchDeployments())
+        .catch(notify);
+    const start = setTimeout(run, 12000);
+    const timer = setInterval(run, 900000);
+    return () => {
+      clearTimeout(start);
+      clearInterval(timer);
+    };
+  }, [watches]);
   const View = pages[page];
   const focusing = useFocus((s) => s.length > 0 && !s.rest);
   const gaming = useHub((s) => !!s.running.size && !!s.data.prefs.autoGaming);
@@ -216,7 +267,29 @@ function App() {
     : gaming
       ? "Gaming"
       : activeMode(prefs, clock);
-  const light = mode !== "Night" && prefs.light;
+  const playing = usePlayer((s) => s.playing);
+  const current = useHub((s) => s.data.queue[s.data.index]?.video);
+  const dynamic = prefs.dynamicTheme;
+  const hour = clock.getHours();
+  const tone =
+    dynamic === "Time"
+      ? hour < 6 || hour >= 21
+        ? 0
+        : hour < 12
+          ? 1
+          : hour < 18
+            ? 2
+            : 3
+      : dynamic === "Music" && playing && current
+        ? Array.from(current).reduce((a, c) => (a + c.charCodeAt(0)) % 4, 0)
+        : undefined;
+  const theme =
+    tone === undefined
+      ? prefs.theme
+      : ["Classic", "Daylight", "Lagoon", "Dusk"][tone];
+  const light =
+    mode !== "Night" &&
+    (tone === undefined ? prefs.light : theme === "Daylight");
   return (
     <ModeContext.Provider value={mode}>
       <div
@@ -231,17 +304,22 @@ function App() {
             ? " custom-bg"
             : "")
         }
-        data-theme={mode === "Night" ? "Classic" : prefs.theme}
+        data-theme={mode === "Night" ? "Classic" : theme}
         style={
           {
-            "--color": accents[prefs.accent],
+            "--color":
+              tone === undefined
+                ? accents[prefs.accent]
+                : [accents.Violet, accents.Sky, accents.Mint, accents.Rose][
+                    tone
+                  ],
             "--glass": 100 - (prefs.glass ?? 8) + "%",
             zoom: compact ? 1 : (prefs.scale ?? 100) / 100,
             height: compact ? "100dvh" : 10000 / (prefs.scale ?? 100) + "dvh",
           } as React.CSSProperties
         }
       >
-        <Backdrop />
+        <Backdrop tone={tone} />
         <MusicKeys />
         <GameRules />
         {compact && <FloatingPlayer />}
@@ -251,14 +329,24 @@ function App() {
         <main>
           <div className="content" data-page={page}>
             {error && <p className="error">{error}</p>}
-            {page !== "Music" && <View />}
+            {page !== "Music" && (
+              <Suspense fallback={<small>Loading…</small>}>
+                <View />
+              </Suspense>
+            )}
             <div hidden={page !== "Music"}>
               <Music />
             </div>
           </div>
         </main>
         <MiniPlayer />
-        {prefs.setupPending ? <Welcome /> : <Overlay />}
+        {prefs.setupPending ? (
+          <Welcome />
+        ) : (
+          <Suspense fallback={null}>
+            <Overlay />
+          </Suspense>
+        )}
         <UpdateCheck />
         {toast && (
           <div role="status" className="toast">

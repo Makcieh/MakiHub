@@ -27,6 +27,7 @@ import {
 } from "../../stores/player";
 import { addSong, TrackRows } from "../music/Music";
 import "./homePlayer.css";
+import { Deck, Skins } from "../music/Deck";
 
 function SleepTimer() {
   const deadline = usePlayer((s) => s.sleepUntil);
@@ -183,6 +184,7 @@ function UpNext() {
 }
 
 function Artwork({ track }: { track: Track }) {
+  const skin = useHub((s) => s.data.prefs.skin ?? "Vinyl");
   const [quality, setQuality] = useState<"large" | "standard" | "missing">(
     "large",
   );
@@ -203,7 +205,9 @@ function Artwork({ track }: { track: Track }) {
         aria-label={"Open Music · " + label}
         onClick={() => go("Music")}
       >
-        {quality === "missing" ? (
+        {skin !== "Classic" ? (
+          <Deck track={track} />
+        ) : quality === "missing" ? (
           <Music2 className="mix-placeholder" size={46} />
         ) : (
           <img
@@ -276,7 +280,10 @@ export function PlayerDialog({ expanded }: { expanded: boolean }) {
   return (
     <Dialog title={expanded ? "Now playing" : "Quick queue"} wide>
       {expanded ? (
-        <HomePlayer expanded track={track} />
+        <>
+          <Skins />
+          <HomePlayer expanded track={track} />
+        </>
       ) : (
         <>
           <div className="quick-tracks">

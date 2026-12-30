@@ -4,13 +4,13 @@ $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $games = [Collections.Generic.List[object]]::new()
 $seen = @{}
-function Add-DetectedGame($key, $name, $kind, $target, $platform, $art = '', $install = '', $executable = '') {
+function Add-DetectedGame($key, $name, $kind, $target, $platform, $art = '', $install = '', $executable = '', $icon = '') {
     if (!$name -or !$target -or $seen[$key] -or $seen["target:$target"]) { return }
     $seen[$key] = $true
     $seen["target:$target"] = $true
     $games.Add([PSCustomObject]@{
         source = "$key"; name = $name.Trim(); kind = $kind
-        target = "$target"; platform = $platform; art = "$art"
+        target = "$target"; platform = $platform; art = "$art"; icon = "$icon"
         install = "$install"; executable = "$executable"
     })
 }
@@ -43,7 +43,11 @@ if ($steam -and (Test-Path -LiteralPath "$steam\steam.exe" -PathType Leaf)) {
                     Where-Object { $_.Name -in @('library_capsule.jpg','library_600x900.jpg') } | Select-Object -First 1
                 if ($capsule) { $art = $capsule.FullName }
             }
-            Add-DetectedGame "steam:$id" $name uri "steam://rungameid/$id" Steam $art "$root\steamapps\common\$folder"
+            # Steam stores its square game icon as a hash-named JPEG beside the covers.
+            $icon = Get-ChildItem -LiteralPath "$cache\$id" -File -Filter '*.jpg' |
+                Where-Object { $_.Name -match '^[0-9a-f]{40}\.jpg$' -and $_.Length -le 32768 } |
+                Select-Object -First 1 -ExpandProperty FullName
+            Add-DetectedGame "steam:$id" $name uri "steam://rungameid/$id" Steam $art "$root\steamapps\common\$folder" -icon $icon
         }
     }
 }

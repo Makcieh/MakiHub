@@ -55,7 +55,7 @@ export function GameDialog({ item }: { item?: Game }) {
       cover: web(g.cover) || g.cover.startsWith("data:image/") ? g.cover : "",
       source: g.target === item?.target ? g.source : undefined,
     },
-    true,
+    "preview",
   );
   const patch = (part: Partial<Game>) => set((old) => ({ ...old, ...part }));
   const [apps, setApps] = useState<App[]>();

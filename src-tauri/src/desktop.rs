@@ -138,6 +138,21 @@ pub async fn workspace(
     let system = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows folder unavailable")?);
     let program =
         PathBuf::from(std::env::var_os("ProgramFiles").ok_or("Program Files unavailable")?);
+    if action == "git" {
+        let git = [program.join("Git/cmd/git.exe"), PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("Programs/Git/cmd/git.exe")]
+            .into_iter().find(|p| p.is_absolute() && p.is_file()).ok_or("Install Git for Windows to check changes.")?;
+        let result = Command::new(git).current_dir(dir)
+            .args(["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "--branch", "--ignore-submodules=all", "--untracked-files=normal"])
+            .env("GIT_TERMINAL_PROMPT","0").creation_flags(0x08000000).output().map_err(|e|e.to_string())?;
+        if !result.status.success() {return Err("Could not read this Git workspace.".into())}
+        let text=String::from_utf8_lossy(&result.stdout);
+        let mut lines=text.lines();
+        let branch=lines.next().unwrap_or("").trim_start_matches("## ");
+        let files:Vec<_>=lines.collect();
+        let count=files.len();
+        let details=files.iter().take(30).copied().collect::<Vec<_>>().join("\n");
+        return Ok(Some(format!("{branch} · {count} pending changes\n{details}{}",if count>30{"\n…"}else{""})));
+    }
     let mut command = match action.as_str() {
         "folder" => Command::new(system.join("explorer.exe")),
         "code" => {

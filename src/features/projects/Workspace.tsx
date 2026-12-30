@@ -9,7 +9,7 @@ import {
   Unlink,
   RefreshCw,
 } from "lucide-react";
-import { Dialog, Icon, Field } from "../../components/ui";
+import { Dialog, Icon, Field, Switch } from "../../components/ui";
 import { data, modal, update, useHub, visit } from "../../stores/hub";
 import { ProjectTools } from "./ProjectTools";
 import { native } from "../../lib/desktop";
@@ -92,6 +92,7 @@ export function Workspace({ id }: { id: string }) {
   const [script, choose] = useState("dev"),
     [results, show] = useState<Release[]>(),
     [info, setInfo] = useState("");
+  const [status, setStatus] = useState("");
   async function local(action: string) {
     fail("");
     try {
@@ -99,6 +100,11 @@ export function Workspace({ id }: { id: string }) {
         project: id,
         action,
       });
+      if (action === "git") {
+        setStatus(selected ?? "");
+        return;
+      }
+      if (action === "pick" || action === "unlink") setStatus("");
       setFolder(selected ?? "");
     } catch (e) {
       fail(String(e));
@@ -193,6 +199,23 @@ export function Workspace({ id }: { id: string }) {
                   onClick={() => local("unlink")}
                 />
               </div>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={async () => {
+                  wait(true);
+                  setStatus("");
+                  try {
+                    await local("git");
+                  } finally {
+                    wait(false);
+                  }
+                }}
+              >
+                <GitBranch />
+                Check Git status
+              </button>
+              {status && <pre className="git-summary">{status}</pre>}
               <div className="row">
                 <button className="secondary" onClick={() => local("folder")}>
                   <FolderOpen />
@@ -309,6 +332,29 @@ export function Workspace({ id }: { id: string }) {
               </button>
             )}
           </div>
+          {(pages || git) && (
+            <Switch
+              label={
+                "Notify on " +
+                (pages ? "Cloudflare Pages" : "GitHub") +
+                " deployment changes"
+              }
+              value={!!p.watchDeploy}
+              onChange={(watchDeploy) =>
+                update({
+                  projects: data().projects.map((x) =>
+                    x.id === id ? { ...x, watchDeploy } : x,
+                  ),
+                })
+              }
+            />
+          )}
+          {p.watchDeploy && (
+            <small>
+              Checked about every 15 minutes while MakiHub runs. The first check
+              establishes a baseline.
+            </small>
+          )}
           {p.deployment && <p>{p.deployment}</p>}
           {!pages && !git && (
             <p>

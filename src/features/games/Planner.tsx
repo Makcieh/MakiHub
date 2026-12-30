@@ -1,3 +1,4 @@
+import { Conflict } from "../tasks/Conflict";
 import { gameAction } from "../../lib/playing";
 import { useEffect, useState } from "react";
 import {
@@ -52,8 +53,17 @@ function updateGame(id: string, partial: Partial<Game>) {
     games: data().games.map((g) => (g.id === id ? { ...g, ...partial } : g)),
   });
 }
-export function GameThumb({ game }: { game: Game }) {
-  const { src, icon, onError } = useGameArtwork(game);
+export function GameThumb({
+  game,
+  preferIcon = false,
+}: {
+  game: Game;
+  preferIcon?: boolean;
+}) {
+  const { src, icon, onError } = useGameArtwork(
+    game,
+    preferIcon ? "icon" : "cover",
+  );
   return (
     <span className={icon ? "plan-thumb file-icon" : "plan-thumb"}>
       {src ? (
@@ -153,6 +163,7 @@ export function PlanDialog({ gameId, day }: { gameId?: string; day?: string }) {
 }
 function PlanForm({ game, day }: { game: Game; day?: string }) {
   const plan = game.schedule;
+  const [minutes, setMinutes] = useState(String(game.planMinutes ?? 60));
   const [focus, setFocus] = useState(!!game.focus);
   const [weekly, setWeekly] = useState(plan ? plan.repeat === "weekly" : !day);
   const [date, setDate] = useState(
@@ -176,7 +187,11 @@ function PlanForm({ game, day }: { game: Game; day?: string }) {
           return fail(
             weekly ? "Choose at least one day." : "Choose a valid date.",
           );
-        updateGame(game.id, { focus, schedule: result.data });
+        updateGame(game.id, {
+          focus,
+          schedule: result.data,
+          planMinutes: time ? Number(minutes) : undefined,
+        });
         modal(null);
         notify(
           game.name +
@@ -261,6 +276,30 @@ function PlanForm({ game, day }: { game: Game; day?: string }) {
       <Switch label="Keep in Focus" value={focus} onChange={setFocus} />
       <p>Appears on Home on the scheduled day. You decide when to launch.</p>
       {error && <p className="error">{error}</p>}
+      {time && (
+        <>
+          <Field label="Planned minutes">
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              required
+              value={minutes}
+              onChange={(e) => setMinutes(e.target.value)}
+            />
+          </Field>
+          <Conflict
+            day={weekly ? localDay() : date}
+            days={weekly ? days : undefined}
+            draft={{
+              id: "g" + game.id,
+              label: game.name,
+              time,
+              minutes: Number(minutes),
+            }}
+          />
+        </>
+      )}
       <Actions label="Save schedule">
         {plan && (
           <button

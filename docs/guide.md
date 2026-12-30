@@ -8,9 +8,13 @@ A Windows x64 desktop hub built with Tauri 2, Rust, React, TypeScript, Vite and 
 
 **Home** shows your next unfinished task and three daily progress bars. Select the task to choose a focus session. Expand the overview to see recent projects, upcoming project deadlines, music, scheduled games and seven days of activity. Bars show progress relative to the current targets. Listening time is estimated in 15-second intervals. Under **Settings → Daily dashboard**, change goals, hide the overview, collapse the sidebar, reduce motion or change the default Ctrl+K, Ctrl+J and Ctrl+I shortcuts.
 
-**Music → Import audio** saves a local copy to this Windows profile's WebView storage. Choose MP3, WAV, FLAC, M4A, OGG or AAC files supported by your WebView runtime. A filename like *Artist - Title.wav* supplies the artist and title. Open Local to play or remove a stored copy. Removing it also removes its entries in the queue, local playlists, favorites and history. Your original file is untouched. Keep your originals. Neither library backups nor the shared copy transfer audio or timed lyrics.
+**Music → Import audio** saves a local copy to this Windows profile's WebView storage. Choose MP3, WAV, FLAC, M4A, OGG or AAC files supported by your WebView runtime. MakiHub reads common MP3 and FLAC tags from the first 256 KiB of each import. Use *Artist - Album - Title.wav* or *Artist - Title.wav* for untagged files. Open **Library → Local** to play or remove a stored copy. Removing it also removes its entries in the queue, local playlists, favorites and history. Your original file is untouched. Keep your originals. Neither library backups nor the shared copy transfer audio or timed lyrics.
 
-Search for a track or artist across the queue, likes, local tracks, playlists and history. Playlist name results appear below the player. Drag queue rows or use the arrow controls. Edit saved playlists with the pencil. A linked YouTube playlist follows its source. Save the loaded queue as a separate playlist to edit its contents. On repeat ranks tracks in listening history, Fresh likes uses the latest 30 likes and Rediscover selects favorites outside the last 30 distinct songs. The audio visualizer works with local playback. Choose **Synced lyrics** to load your own LRC file with minute and second tags.
+**Music** keeps the player, search and playback bar in view. Use the arrows below a list to change pages. Resizing the window changes how many rows fit. Pick **Classic**, **Vinyl**, **Poster** or **Cassette** above the player. The style also appears on Home and in the expanded player. The sliders beside **Now playing** open a five-band equalizer for local audio. Choose **Flat** to reset it.
+
+**Discover** offers a Familiar mix from favorites and frequently played songs, and a Discovery mix from songs you haven’t played in this library. **Library** groups songs by artist or album and includes playlists, likes, local files and listening history.
+
+Search for a track or artist across the queue, likes, local tracks, playlists and history. Select **Playlists** in search results to see matching lists. Drag queue rows or use the arrow controls. Edit saved playlists with the pencil. A linked YouTube playlist follows its source. Save the loaded queue as a separate playlist to edit its contents. In **Discover → Mixes**, On repeat ranks tracks in listening history, Fresh likes uses the latest 30 likes and Rediscover selects favorites outside the last 30 distinct songs. The Classic audio visualizer works with local playback. Click the microphone beside **Now playing** to open **Synced lyrics** and load an LRC file with minute and second tags.
 
 **Tasks** accepts quick entries ending in today, tomorrow, daily, weekdays or every weekday name, followed by an optional time. Try *Review website every Monday at 9 AM*. Open Week to select a day and hour or drag an existing one-time task. Time blocks preserve duration and stay within a single day. Edit the series to change recurring dates. Open a task to set an end time, notes and a label or save a reusable template. The archive shows completion rates, saved focus sessions and tasks you can restore.
 
@@ -26,7 +30,7 @@ Search for a track or artist across the queue, likes, local tracks, playlists an
 
 The first time you open MakiHub, choose a name, a theme and a starting layout. Use defaults to leave your name blank. You can change the display name in Settings and switch layouts on Home. Existing profiles skip this screen.
 
-Go to **Settings ? About MakiHub** to see the installed version, check for stable releases, open the changelog or report a problem. Automatic checks are off by default. Enabling them sends a request to the public GitHub releases API when the app starts and every 24 hours. It sends no library or account data. Installation remains manual.
+Go to **Settings ? About MakiHub** to see the installed version, check for stable releases, open the changelog or report a problem. Automatic checks are off by default. Enabling them sends a request to the public GitHub releases API when the app starts and every 24 hours. It sends no library or account data. Enable **Download verified updates automatically** to stage the latest stable Windows installer. MakiHub checks its SHA-256 digest against the [GitHub release asset](https://docs.github.com/en/rest/releases/assets) before saving and again before opening Setup. Choose **Install** to close the app and run Setup. A portable copy stays separate. Portable users can replace their folder from the ZIP in Releases.
 
 ## Run from source
 
@@ -55,7 +59,7 @@ On Home, the sliders next to the mode selector open **Customize dashboard**. Dra
 
 - In **Games**, edit a game to set a collection and backlog stage. **Pick for me** suggests a game from the filtered list. **Statistics** counts detected game sessions observed while MakiHub runs, including in the tray. It splits sessions at local midnight and skips long observation gaps. The heatmap covers 20 weeks. Totals are estimates and exclude time before tracking began.
 - **Tasks** includes a daily board, a selectable focus timer with 5-minute breaks, habit streaks, priorities and subtasks. Drag cards between columns or choose their status. The calendar includes game schedules alongside personal and project work. Windows reminders for timed tasks, game plans and the focus timer are optional under **Settings → Desktop controls**.
-- **Music → History** shows the last 5,000 starts and ranks songs within that history. Use the folder icon in Playlists to assign a folder. Clear the folder field to ungroup a playlist. With a song queued, **Float** turns the window into an always-on-top player. Use Escape or the expand icon to return. Enable global shortcuts in Desktop controls for Ctrl+Alt+Space and Ctrl+Alt+Left or Right.
+- **Music → Library → History** shows the last 5,000 starts and ranks songs within that history. Use the folder icon in Playlists to assign a folder. Clear the folder field to ungroup a playlist. With a song queued, **Float** turns the window into an always-on-top player. Use Escape or the expand icon to return. Enable global shortcuts in Desktop controls for Ctrl+Alt+Space and Ctrl+Alt+Left or Right.
 
 ## Project workspace
 
@@ -108,13 +112,27 @@ Use the calendar on a game or **Games → Schedule → Schedule game**. Select *
 Play or queue a song in Music to see the player on Home. The artwork colors the background. Click the image to return to Music or use the expand icon for a larger player. The moving bars indicate playback and respect reduced motion.
 
 - Drag the timeline to seek. Hover over the speaker or tab to it to adjust the volume. Click the speaker to mute.
-- The heart saves a favorite locally under **Music → Liked tracks**.
+- The heart saves a favorite locally under **Music → Library → Liked**.
 - Click **Up next** to play the previewed track immediately. The list icon opens **Quick queue** for reordering, removing and choosing tracks. **Play next** overrides shuffle and repeat for one transition.
 - The moon sets a sleep timer for 5, 15, 30, 45 or 60 minutes. It pauses playback across pages. Click the moon again to change or cancel it. Quitting MakiHub clears the timer.
 
+## Everyday tools
+
+- **Home → This week** shows completed tasks, focus time and the next seven days of tasks, games and deadlines. Edit your weekly task goal there. In the clock, expand **7-day forecast** for temperatures and rain chances. The latest forecast for one location stays on this PC for offline use for up to 24 hours.
+- **Tasks** flags scheduling overlaps without blocking you. A timed task without an end counts as 30 minutes. Game plans default to 60 minutes and allow custom lengths. Recurring plans preview four weeks. Check the selected day in Agenda for later conflicts.
+- **Games → Statistics** shows your streak and monthly total. An optional all-games daily limit gives a reminder and leaves games running.
+- **Music** keeps the latest 12 successful YouTube searches locally. Star artists or save searches. Use **Search history & favorites** to revisit them or clear recent searches. **Remove duplicates** keeps the playing copy. Undo a removal from the toast. When saving the queue, check **Save in Queues** to recall it at the same track from Playlists.
+- **Projects → Workspace** offers **Check Git status** for trusted linked folders with Git for Windows. It displays the branch and up to 30 changed paths. Deployment alerts are opt-in for GitHub or Cloudflare Pages. The first check establishes a baseline for the session. Later checks run every 15 minutes.
+- **Settings → Personalization → Dynamic theme** follows the time of day or the playing track. Time mode uses up to four slideshow images, starting with night. Music mode uses the cover and a track-specific palette.
+- **Settings → Local backup** can keep five recovery points in the app data folder under `recovery`. Set daily or weekly backups. They run while the app is open and catch up on startup. Restoring replaces the current library. Local audio and video files need separate backups.
+
 ## YouTube library
 
-In **Music → YouTube**, expand **Need a Google client file?** and follow the links to set up a personal [Google Cloud project](https://console.cloud.google.com/projectcreate). Select that project in each step.
+In **Music**, type a song or artist to filter your library. Press **Enter** or choose **Search YouTube** to search beyond your playlists with the connected account. Select a title to play it immediately and keep the rest of your queue, or use **Play next**, **Add to queue** or **Like**. These actions update MakiHub locally. **Library results** returns to the local matches without clearing your query.
+
+Search requests and **Show more results** use your Google project's [YouTube Data API search quota](https://developers.google.com/youtube/v3/docs/search/list). Search results stay in memory until dismissed. If sign-in or the API is unavailable, use **Search on YouTube** in the results panel and paste a link through **Add music**.
+
+In **Music → YouTube**, choose **How to get a Google client file** and follow the links to set up a personal [Google Cloud project](https://console.cloud.google.com/projectcreate). Select that project in each step.
 
 1. Enable [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com).
 2. In [Google Auth Platform](https://console.cloud.google.com/auth/branding), set the name to MakiHub, supply your support and contact email, and choose External for a personal account. In [Audience](https://console.cloud.google.com/auth/audience) add your YouTube account as a test user. Use the YouTube read-only scope in Data Access.

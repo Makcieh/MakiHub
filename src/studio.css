@@ -1,3 +1,103 @@
+.week-brief.card {
+  padding: 14px 20px;
+  margin-bottom: var(--gap);
+  font-size: 13px;
+}
+.week-brief summary,
+.forecast summary,
+.discovery summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.week-brief > summary,
+.forecast > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  line-height: 1.3;
+}
+.week-brief > summary::before,
+.forecast > summary::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(20% 0, 100% 50%, 20% 100%);
+}
+.week-brief[open] > summary::before,
+.forecast[open] > summary::before {
+  transform: rotate(90deg);
+}
+.week-brief summary span {
+  color: var(--muted);
+  margin-inline: 6px;
+  font-weight: 450;
+}
+.week-brief progress {
+  width: min(24%, 170px);
+  min-width: 0;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.week-brief > :not(summary),
+.discovery > div {
+  margin-top: 12px;
+}
+.week-line {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.week-line button {
+  line-height: 1.8;
+}
+.week-line small {
+  display: block;
+  color: #dd9354;
+}
+.forecast {
+  font-size: 12px;
+  width: 100%;
+}
+.forecast summary,
+.discovery summary {
+  color: var(--accent);
+}
+.forecast > div {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.clash,
+.git-summary {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--sub);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.6;
+  max-height: 170px;
+  overflow: auto;
+}
+.clash {
+  border-left: 3px solid #dd9354;
+  margin-block: 10px;
+}
+.discovery {
+  font-size: 13px;
+  margin: 10px 0 16px;
+}
+.discovery .chip {
+  max-width: 100%;
+  margin-top: 6px;
+  height: 30px;
+}
 .app.light {
   --tag-light: 35%;
 }
@@ -112,11 +212,13 @@
   margin-top: 8px;
   transition: all 0.3s;
 }
+.week-brief progress::-webkit-progress-bar,
 .goal progress::-webkit-progress-bar,
 .studio-timer progress::-webkit-progress-bar,
 .game-banner ~ progress::-webkit-progress-bar {
   background: var(--track);
 }
+.week-brief progress::-webkit-progress-value,
 .goal progress::-webkit-progress-value,
 .studio-timer progress::-webkit-progress-value,
 .game-banner ~ progress::-webkit-progress-value {
@@ -393,6 +495,28 @@ dialog:has(.task-editor) {
   max-height: min(640px, 65vh);
   overflow: auto;
   scrollbar-gutter: stable;
+}
+.tracks .song-search input {
+  flex: 1;
+  min-width: 0;
+}
+.tracks .youtube-submit {
+  padding: 0 12px;
+  gap: 7px;
+  height: 42px;
+  font-size: 12px;
+}
+.youtube-submit svg {
+  color: var(--accent);
+}
+.youtube-results > :is(.between, .stack, .secondary, small, .selection-link) {
+  margin-block: 14px;
+}
+.youtube-results > small {
+  display: block;
+}
+.youtube-results h3 {
+  font-size: 14px;
 }
 .tracks .song-search {
   margin-bottom: 12px;

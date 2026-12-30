@@ -1,3 +1,4 @@
+import { Conflict } from "./Conflict";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -225,6 +226,19 @@ export function TaskDialog({
             />
           </Field>
         </div>
+        {time && (
+          <Conflict
+            day={start}
+            days={
+              repeat === "Once"
+                ? undefined
+                : repeat === "Daily"
+                  ? [0, 1, 2, 3, 4, 5, 6]
+                  : days
+            }
+            draft={{ id: "t" + item?.id, label: title, time, end }}
+          />
+        )}
         <div>
           <div
             className="segmented task-repeat"
@@ -556,6 +570,7 @@ export function Tasks() {
           Focus timer
         </button>
       </div>
+      {!all && <Conflict day={day} />}
       <Capture
         day={view === "Agenda" && !all ? day : today}
         projectId={filter && filter !== "personal" ? filter : undefined}

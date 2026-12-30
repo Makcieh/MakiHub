@@ -3,7 +3,7 @@ import { localDay } from "../lib/plan";
 import { create } from "zustand";
 import { data, modal, notify, prefs, update } from "./hub";
 import { moveQueue, type Playlist, type Track } from "../lib/model";
-import { nextIndex } from "../lib/playback";
+import { nextIndex, uniqueQueue } from "../lib/playback";
 export const usePlayer = create(() => ({
   playing: false,
   elapsed: 0,
@@ -193,6 +193,27 @@ setInterval(() => {
 }, 600);
 const audio = new Audio();
 let context: AudioContext | undefined, analyser: AnalyserNode | undefined;
+export const EQ = {
+  Flat: [0, 0, 0, 0, 0],
+  Warm: [4, 2, 0, -1, -2],
+  Voice: [-3, -2, 3, 3, 0],
+  Bright: [-1, 0, 0, 2, 4],
+  Deep: [6, 3, -1, 0, 1],
+};
+export const frequencies = [80, 250, 1000, 4000, 12000];
+const filters: BiquadFilterNode[] = [];
+let headroom: GainNode | undefined;
+export function applyEQ(bands: number[]) {
+  if (!context || !headroom) return;
+  filters.forEach((filter, i) =>
+    filter.gain.setTargetAtTime(bands[i], context!.currentTime, 0.025),
+  );
+  headroom.gain.setTargetAtTime(
+    10 ** (-Math.max(0, ...bands) / 20),
+    context.currentTime,
+    0.025,
+  );
+}
 export function levels() {
   return analyser;
 }
@@ -201,7 +222,25 @@ function wake() {
     context = new AudioContext();
     analyser = context.createAnalyser();
     analyser.fftSize = 256;
-    context.createMediaElementSource(audio).connect(analyser);
+    headroom = context.createGain();
+    context.createMediaElementSource(audio).connect(headroom);
+    let node: AudioNode = headroom;
+    for (const [i, freq] of frequencies.entries()) {
+      const filter = context.createBiquadFilter();
+      filter.type =
+        i === 0
+          ? "lowshelf"
+          : i === frequencies.length - 1
+            ? "highshelf"
+            : "peaking";
+      filter.frequency.value = freq;
+      filter.Q.value = 0.85;
+      filters.push(filter);
+      node.connect(filter);
+      node = filter;
+    }
+    node.connect(analyser);
+    applyEQ(data().prefs.bands ?? EQ.Flat);
     analyser.connect(context.destination);
   }
   void context.resume();
@@ -301,7 +340,11 @@ export function playList(list: Playlist) {
   if (list.list) {
     state({ shuffleRoll: Math.random(), queuedNext: false });
     void load(undefined, list);
-  } else play(list.tracks);
+  } else
+    play(
+      list.tracks,
+      Math.min(list.resumeIndex ?? 0, Math.max(0, list.tracks.length - 1)),
+    );
 }
 export function enqueue(track: Track, soon = false) {
   const { queue, index } = data();
@@ -354,6 +397,36 @@ export function reorder(from: number, to: number, soon = false) {
   state({ queuedNext: soon });
   update(moveQueue(data(), from, to));
 }
+function queueUndo(message: string, queue: Track[], index: number) {
+  const expected = data().queue;
+  notify(message, () => {
+    const now = data();
+    if (
+      now.queue.length !== expected.length ||
+      now.queue.some((t, i) => t.video !== expected[i]?.video)
+    )
+      return notify("The queue changed. Undo skipped.");
+    const active = usePlayer.getState().playing;
+    if (now.queue[now.index]?.video !== queue[index]?.video) {
+      stop(false);
+      if (active) play(queue, index);
+      else update({ queue, index });
+    } else update({ queue, index });
+    notify("Queue restored");
+  });
+}
+export function dedupe() {
+  const { queue, index } = data();
+  const next = uniqueQueue(queue, index);
+  if (next.queue.length === queue.length) return notify("No duplicates");
+  update(next);
+  state({ queuedNext: false });
+  queueUndo(
+    "Removed " + (queue.length - next.queue.length) + " duplicates",
+    queue,
+    index,
+  );
+}
 export function dropTrack(i: number) {
   const { queue, index } = data();
   const items = queue.filter((_, j) => i !== j);
@@ -364,10 +437,14 @@ export function dropTrack(i: number) {
   if (i === index) {
     const playing = usePlayer.getState().playing;
     stop(!items.length);
-    if (items.length && playing) return play(items, cursor);
+    if (items.length && playing) {
+      play(items, cursor);
+      return queueUndo("Track removed", queue, index);
+    }
   }
   if (i === index || i === index + 1) state({ queuedNext: false });
   update({ queue: items, index: cursor });
+  queueUndo("Track removed", queue, index);
 }
 export function seek(elapsed: number) {
   if (active) {

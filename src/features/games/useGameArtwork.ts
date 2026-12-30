@@ -17,7 +17,13 @@ function lookup(key: string, kind: Game["kind"], target: string) {
   }
   return result;
 }
-export function useGameArtwork(game: Game, preview = false) {
+export function useGameArtwork(
+  game: Game,
+  mode: "cover" | "preview" | "icon" = "cover",
+) {
+  const small = useHub((s) =>
+    mode === "icon" ? gameArt(game, s.installed, true) : "",
+  );
   const installed = useHub((s) => gameArt(game, s.installed));
   const scan = useHub((s) => s.lastScan?.at ?? 0);
   const [failed, setFailed] = useState<string[]>([]);
@@ -45,16 +51,17 @@ export function useGameArtwork(game: Game, preview = false) {
           if (current) setIcon({ key, src });
         });
       },
-      preview ? 220 : 0,
+      mode === "preview" ? 220 : 0,
     );
     return () => {
       current = false;
       window.clearTimeout(timer);
     };
-  }, [key, kind, target, preview]);
+  }, [key, kind, target, mode]);
   const windows =
     key && key === icon.key && !failed.includes(icon.src) ? icon.src : "";
-  const src = custom || windows || art;
+  const src =
+    (small && !failed.includes(small) && small) || custom || windows || art;
   return {
     src,
     icon: !!src && !custom && !src.startsWith("data:image/jpeg;"),

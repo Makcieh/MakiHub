@@ -1,3 +1,4 @@
+import { Week } from "./Week";
 import { Dashboard, DashboardTools, ModeContext } from "./Dashboard";
 import { useContext, useEffect, useState } from "react";
 import {
@@ -17,8 +18,8 @@ import {
 import { useGames, useHub, modal, go, useSessions } from "../../stores/hub";
 import { TodayGames } from "../games/Planner";
 import { TodayTasks } from "../tasks/Tasks";
-import { GameCard, addGame } from "../games/Games";
-import { addProject } from "../projects/Projects";
+import { GameCard, addGame } from "../games/GameCard";
+const addProject = () => modal({ kind: "project" });
 import { ProjectShortcuts } from "../projects/ProjectLogo";
 import { addSong } from "../music/Music";
 import { Brief } from "./Brief";
@@ -95,6 +96,7 @@ export function Home() {
         </button>
       </div>
       <Brief date={date} />
+      {!prefs.hideBrief && mode !== "Focus" && <Week date={date} />}
       {mode !== "Focus" && mode !== "Chill" && (
         <TodayGames games={games} date={date} />
       )}

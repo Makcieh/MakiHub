@@ -1,3 +1,4 @@
+import { Pages } from "./Pages";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -8,7 +9,7 @@ import {
   RefreshCw,
   Youtube,
 } from "lucide-react";
-import { Icon, SearchBox } from "../../components/ui";
+import { Dialog, Icon, SearchBox } from "../../components/ui";
 import { desktop, native } from "../../lib/desktop";
 import { modal, notify, visit } from "../../stores/hub";
 import { play } from "../../stores/player";
@@ -32,6 +33,7 @@ type Catalog = {
 
 const cloud = "https://console.cloud.google.com/";
 function Setup() {
+  const [guide, showGuide] = useState(false);
   return (
     <div className="yt-setup">
       <div className="row">
@@ -48,54 +50,65 @@ function Setup() {
       >
         Add a YouTube link without signing in
       </button>
-      <details>
-        <summary>Need a Google client file? Show the four setup steps</summary>
-        <ol>
-          <li>
-            <button onClick={() => visit(cloud + "projectcreate")}>
-              Create a Google Cloud project <ArrowUpRight />
-            </button>{" "}
-            named MakiHub. Keep it selected for the next steps.
-          </li>
-          <li>
-            <button
-              onClick={() =>
-                visit(cloud + "apis/library/youtube.googleapis.com")
-              }
-            >
-              Enable YouTube Data API v3 <ArrowUpRight />
-            </button>{" "}
-            for that project.
-          </li>
-          <li>
-            In{" "}
-            <button onClick={() => visit(cloud + "auth/branding")}>
-              Google Auth Platform <ArrowUpRight />
-            </button>
-            , enter MakiHub and your email, choose External, then add your
-            Google email under{" "}
-            <button onClick={() => visit(cloud + "auth/audience")}>
-              Audience → Test users <ArrowUpRight />
-            </button>
-            . In{" "}
-            <button onClick={() => visit(cloud + "auth/scopes")}>
-              Data Access <ArrowUpRight />
-            </button>
-            , add the YouTube read-only scope (youtube.readonly).
-          </li>
-          <li>
-            Go to{" "}
-            <button onClick={() => visit(cloud + "auth/clients")}>
-              Clients <ArrowUpRight />
-            </button>
-            , create a Desktop app client and download its JSON file.
-          </li>
-        </ol>
-      </details>
+      <button
+        className="selection-link self-start"
+        onClick={() => showGuide(true)}
+      >
+        How to get a Google client file
+      </button>
+      {guide && (
+        <Dialog
+          title="Set up YouTube access"
+          onDismiss={() => showGuide(false)}
+        >
+          <div className="yt-setup">
+            <ol>
+              <li>
+                <button onClick={() => visit(cloud + "projectcreate")}>
+                  Create a Google Cloud project <ArrowUpRight />
+                </button>{" "}
+                named MakiHub. Keep it selected for the next steps.
+              </li>
+              <li>
+                <button
+                  onClick={() =>
+                    visit(cloud + "apis/library/youtube.googleapis.com")
+                  }
+                >
+                  Enable YouTube Data API v3 <ArrowUpRight />
+                </button>{" "}
+                for that project.
+              </li>
+              <li>
+                In{" "}
+                <button onClick={() => visit(cloud + "auth/branding")}>
+                  Google Auth Platform <ArrowUpRight />
+                </button>
+                , enter MakiHub and your email, choose External, then add your
+                Google email under{" "}
+                <button onClick={() => visit(cloud + "auth/audience")}>
+                  Audience → Test users <ArrowUpRight />
+                </button>
+                . In{" "}
+                <button onClick={() => visit(cloud + "auth/scopes")}>
+                  Data Access <ArrowUpRight />
+                </button>
+                , add the YouTube read-only scope (youtube.readonly).
+              </li>
+              <li>
+                Go to{" "}
+                <button onClick={() => visit(cloud + "auth/clients")}>
+                  Clients <ArrowUpRight />
+                </button>
+                , create a Desktop app client and download its JSON file.
+              </li>
+            </ol>
+          </div>
+        </Dialog>
+      )}
       <p>
-        Already have a Desktop client JSON? Select it below and sign in through
-        your browser. MakiHub requests read-only YouTube access. Windows
-        encrypts your sign-in details on this PC.
+        Choose your Desktop client JSON to sign in. Access is read-only. Windows
+        encrypts sign-in details on this PC.
       </p>
     </div>
   );
@@ -209,7 +222,7 @@ export function YouTubeLibrary({ active }: { active: boolean }) {
   );
   return (
     <div className="yt-library">
-      {connected && (
+      {connected && !setup && (
         <div className="row between">
           <div className="min-w-0">
             <h3 className="truncate">{catalog?.channel || "YouTube"}</h3>
@@ -247,7 +260,7 @@ export function YouTubeLibrary({ active }: { active: boolean }) {
           </p>
         </div>
       )}
-      {((status === "new" && !busy) || setup) && <Setup />}
+      {!busy && !error && (status === "new" || setup) && <Setup />}
       {error && (
         <div className="yt-error">
           <p role="alert" className="error">
@@ -309,7 +322,7 @@ export function YouTubeLibrary({ active }: { active: boolean }) {
           )}
         </>
       )}
-      {catalog && (
+      {catalog && !setup && !error && !busy && (
         <>
           {catalog.skipped > 0 && (
             <p>{catalog.skipped} unavailable playlists could not be checked.</p>
@@ -321,45 +334,47 @@ export function YouTubeLibrary({ active }: { active: boolean }) {
               placeholder="Search YouTube playlists"
             />
           )}
-          <div>
-            {results?.map((row) => (
-              <div className="row track yt-list" key={row.id}>
-                <button
-                  title={"Play " + row.name}
-                  className="row min-w-0 flex-1 text-left"
-                  disabled={!!busy || row.count === 0}
-                  onClick={() => playRemote(row)}
-                >
-                  <Cover image={row.image} />
-                  <div className="min-w-0">
-                    <b className="block truncate">{row.name}</b>
-                    <small>
-                      {[
-                        row.count === null
-                          ? ""
-                          : row.count +
-                            " " +
-                            (row.count === 1 ? "video" : "videos"),
-                        row.privacy,
-                        row.titleMatch ? "Music in title" : "Music video",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </div>
-                </button>
-                <Icon
-                  label={"Open " + row.name + " in YouTube Music"}
-                  icon={ArrowUpRight}
-                  onClick={() =>
-                    visit(
-                      "https://music.youtube.com/playlist?list=" +
-                        encodeURIComponent(row.id),
-                    )
-                  }
-                />
-              </div>
-            ))}
+          <div className="yt-choices">
+            <Pages key={q} items={results ?? []}>
+              {(row) => (
+                <div className="row track yt-list" key={row.id}>
+                  <button
+                    title={"Play the full playlist · " + row.name}
+                    className="row min-w-0 flex-1 text-left"
+                    disabled={!!busy || row.count === 0}
+                    onClick={() => playRemote(row)}
+                  >
+                    <Cover image={row.image} />
+                    <div className="min-w-0">
+                      <b className="block truncate">{row.name}</b>
+                      <small className="block truncate">
+                        {[
+                          row.count === null
+                            ? ""
+                            : row.count +
+                              " " +
+                              (row.count === 1 ? "video" : "videos"),
+                          row.privacy,
+                          row.titleMatch ? "Music in title" : "Music video",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </div>
+                  </button>
+                  <Icon
+                    label={"Open " + row.name + " in YouTube Music"}
+                    icon={ArrowUpRight}
+                    onClick={() =>
+                      visit(
+                        "https://music.youtube.com/playlist?list=" +
+                          encodeURIComponent(row.id),
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </Pages>
             {!results?.length && (
               <p>
                 {q
@@ -368,10 +383,6 @@ export function YouTubeLibrary({ active }: { active: boolean }) {
               </p>
             )}
           </div>
-          <small>
-            Play loads the full playlist into your local queue. Use the arrow to
-            open YouTube Music if a video can’t be embedded.
-          </small>
         </>
       )}
     </div>

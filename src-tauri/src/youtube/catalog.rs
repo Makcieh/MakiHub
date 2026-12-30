@@ -35,7 +35,64 @@ fn title_match(title: &str) -> bool {
     title.to_ascii_lowercase().contains("music")
 }
 const UNAVAILABLE: &str = "This playlist is unavailable for the selected account.";
+fn search_text(text: &str) -> String {
+    text.trim()
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+}
+fn search_results(page: &Value, cursor: &str) -> Res<Value> {
+    let mut seen = HashSet::new();
+    let mut tracks = vec![];
+    let rows = page["items"]
+        .as_array()
+        .ok_or("YouTube returned incomplete search results.")?;
+    for item in rows {
+        let Some(video) = item["id"]["videoId"].as_str() else {
+            continue;
+        };
+        if video.len() != 11 || !valid_id(video) {
+            continue;
+        }
+        let snippet = &item["snippet"];
+        let title = search_text(snippet["title"].as_str().unwrap_or(""));
+        if title.is_empty() || !seen.insert(video) {
+            continue;
+        }
+        let artist = search_text(snippet["channelTitle"].as_str().unwrap_or("YouTube"));
+        tracks.push(json!({"video":video,"title":title,"artist":artist}));
+    }
+    let next = page["nextPageToken"]
+        .as_str()
+        .filter(|s| *s != cursor && s.len() <= 1024)
+        .unwrap_or("");
+    Ok(json!({"tracks":tracks, "next":next}))
+}
 impl Api {
+    pub async fn search(&self, query: &str, cursor: &str) -> Res<Value> {
+        let page = self
+            .page(
+                "search",
+                &[
+                    ("part", "snippet"),
+                    ("type", "video"),
+                    ("q", query),
+                    ("videoEmbeddable", "true"),
+                    ("videoSyndicated", "true"),
+                    ("maxResults", "15"),
+                    (
+                        "fields",
+                        "nextPageToken,items(id/videoId,snippet(title,channelTitle))",
+                    ),
+                ],
+                cursor,
+            )
+            .await?;
+        search_results(&page, cursor)
+    }
     async fn page(&self, resource: &str, params: &[(&str, &str)], cursor: &str) -> Res<Value> {
         check_cancel()?;
         let mut request = self
@@ -61,11 +118,13 @@ impl Api {
                 .unwrap_or("");
             return Err(match reason{
        "accessNotConfigured"|"serviceDisabled"=>"Enable YouTube Data API v3 for the Google Cloud project, then retry.",
-       "quotaExceeded"|"dailyLimitExceeded"|"rateLimitExceeded"=>"The YouTube API limit was reached. Try syncing later.",
+       "quotaExceeded"|"dailyLimitExceeded"|"rateLimitExceeded"=>"The YouTube API limit was reached. Try again later.",
        "youtubeSignupRequired"=>"Choose a Google account with a YouTube channel.",
        "playlistItemsNotAccessible"|"playlistNotFound"|"playlistOperationUnsupported"=>UNAVAILABLE,
        _ if status==401=>"YouTube access expired. Sign in again.",
        _ if status==403=>"YouTube denied access. Check that the API is enabled and read-only access is granted.",
+       _ if status==429=>"YouTube is busy. Try again later.",
+       _ if resource=="search"=>"YouTube search is unavailable. Try again later.",
        _=>"YouTube could not load this library. Try again later."
       }.into());
         }
@@ -253,6 +312,28 @@ impl Api {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn search_only_returns_valid_videos() {
+        let item = json!({"id":{"videoId":"a_b-cdefghi"},"snippet":{"title":"A &amp; B &#39;live&#39;","channelTitle":"Test &lt;artist&gt;"}});
+        let page = json!({"nextPageToken":"page2","items":[
+            {"id":{"channelId":"12345678901"}},
+            {"id":{"videoId":"bad&invalid"},"snippet":{"title":"Wrong"}},
+            {"id":{"videoId":"12345678901"},"snippet":{"title":" "}},
+            item, item
+        ]});
+        let result = search_results(&page, "").unwrap();
+        assert_eq!(
+            result["tracks"],
+            json!([{"video":"a_b-cdefghi","title":"A & B 'live'","artist":"Test <artist>"}])
+        );
+        assert_eq!(result["next"], "page2");
+        assert_eq!(search_results(&page, "page2").unwrap()["next"], "");
+        assert!(search_results(&json!({}), "").is_err());
+        assert_eq!(
+            search_results(&json!({"items":[]}), "").unwrap()["tracks"],
+            json!([])
+        );
+    }
     #[test]
     fn names_and_items() {
         assert!(title_match("MY MuSiC"));

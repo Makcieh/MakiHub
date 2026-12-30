@@ -8,15 +8,15 @@ import {
   AudioLines,
 } from "lucide-react";
 import { Icon, Dialog, Field } from "../../components/ui";
-import { Art } from "../../components/MiniPlayer";
+
 import { useHub, update, data, notify, modal } from "../../stores/hub";
 import {
   play,
-  playList,
   thumbnail,
   usePlayer,
   levels,
   stop,
+  seek,
 } from "../../stores/player";
 import {
   uniqueTracks,
@@ -26,6 +26,7 @@ import {
 } from "../../lib/sound";
 import { topSongs } from "../../lib/activity";
 import type { Data, Track, Playlist } from "../../lib/model";
+import { localTags } from "./metadata";
 import { readWallpaper } from "../settings/Appearance";
 export function library(d: Data) {
   return uniqueTracks([
@@ -67,14 +68,8 @@ export function FilePicker() {
         if (!/\.(flac|wav|mp3|ogg|m4a|aac)$/i.test(file.name)) continue;
         const id = "local:" + crypto.randomUUID();
         await audioStore(id, file);
-        const parts = file.name.replace(/\.[^.]+$/, "").split(" - ");
-        const artist = parts.length > 1 ? parts.shift() : "Local audio";
-        const track = {
-          video: id,
-          artist: artist || "Local audio",
-          title: parts.join(" - ") || file.name,
-        };
-        tracks.push(track);
+        const tags = await localTags(file);
+        tracks.push({ video: id, ...tags });
       }
       if (!tracks.length) throw Error("Select supported audio files.");
       update({
@@ -154,6 +149,11 @@ export function Lyrics({ track }: { track: Track }) {
   const elapsed = usePlayer((s) => s.elapsed);
   const [lines, set] = useState<ReturnType<typeof parseLyrics>>([]);
   const key = "lyrics:" + track.video;
+
+  const [offset, setOffset] = useState(
+    () => Number(localStorage.getItem(key + ":offset")) || 0,
+  );
+  const view = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
     void audioStore(key)
@@ -167,18 +167,66 @@ export function Lyrics({ track }: { track: Track }) {
   }, [key]);
   let i = -1;
   for (const [n, l] of lines.entries()) {
-    if (l.seconds > elapsed) break;
+    if (l.seconds + offset > elapsed) break;
     i = n;
   }
+  useEffect(() => {
+    const el = view.current;
+    const row = el?.children[Math.max(i, 0)] as HTMLElement | undefined;
+    if (!el || !row) return;
+    el.scrollTo({
+      top: row.offsetTop - el.clientHeight / 2 + row.offsetHeight / 2,
+      behavior:
+        matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        data().prefs.reduceMotion
+          ? "instant"
+          : "smooth",
+    });
+  }, [i, lines]);
   return (
-    <details className="lyrics">
-      <summary>
-        Synced lyrics{" "}
-        {lines.length ? "· " + lines.length + " lines" : "· Import LRC"}
-      </summary>
-      <small>{lines[i - 1]?.text}</small>
-      <b>{lines[i]?.text || "♪"}</b>
-      <small>{lines[i + 1]?.text}</small>
+    <div className="lyrics">
+      <small>
+        Synced lyrics · {lines.length ? lines.length + " lines" : "Import LRC"}
+      </small>
+      {lines.length > 0 && (
+        <>
+          <div className="words" ref={view}>
+            {lines.map((line, n) => (
+              <button
+                key={n}
+                aria-current={n === i}
+                onClick={() => seek(Math.max(0, line.seconds + offset))}
+              >
+                {line.text || "♪"}
+              </button>
+            ))}
+          </div>
+          <div className="row between">
+            <label>Timing · {offset.toFixed(1)} s</label>
+            <input
+              type="range"
+              aria-label="Lyric timing"
+              min={-5}
+              max={5}
+              step={0.1}
+              value={offset}
+              onChange={(e) => {
+                setOffset(Number(e.target.value));
+                localStorage.setItem(key + ":offset", e.target.value);
+              }}
+            />
+            <button
+              className="on"
+              onClick={() => {
+                setOffset(0);
+                localStorage.removeItem(key + ":offset");
+              }}
+            >
+              Reset
+            </button>
+          </div>
+        </>
+      )}
       <input
         type="file"
         aria-label="Load LRC lyrics"
@@ -210,7 +258,7 @@ export function Lyrics({ track }: { track: Track }) {
           Remove lyrics
         </button>
       )}
-    </details>
+    </div>
   );
 }
 export function Spectrum({ track }: { track: Track }) {
@@ -231,6 +279,7 @@ export function Spectrum({ track }: { track: Track }) {
     let frame = 0;
     const bins = new Uint8Array(128);
     const draw = () => {
+      if (!canvas.getClientRects().length || document.hidden) return;
       levels()?.getByteFrequencyData(bins);
       ctx.clearRect(0, 0, 480, 120);
       ctx.fillStyle = "#ffffffcc";
@@ -252,13 +301,10 @@ export function Spectrum({ track }: { track: Track }) {
     </div>
   );
 }
-export function Shelves({ query }: { query: string }) {
+export function Shelves() {
   const d = useHub((s) => s.data);
   const history = d.listening ?? [];
   const recent = uniqueTracks(history.map((x) => x.track));
-  const lists = d.playlists.filter((l) =>
-    l.name.toLowerCase().includes(query.toLowerCase()),
-  );
   const favorites = topSongs(history)
     .slice(0, 25)
     .map((x) => x.track);
@@ -276,26 +322,12 @@ export function Shelves({ query }: { query: string }) {
   const top = [...artists].sort((a, b) => b[1] - a[1])[0];
   return (
     <div className="shelves">
-      {!query && !!recent.length && (
-        <>
-          <div className="row between">
-            <h2>Recently played</h2>
-            <small>
-              {history.length} plays · Top artist {top?.[0]}
-            </small>
-          </div>
-          <div className="shelf">
-            {recent.slice(0, 12).map((t) => (
-              <button key={t.video} onClick={() => play([t])}>
-                <Art track={t} />
-                <b>{t.title}</b>
-                <small>{t.artist}</small>
-              </button>
-            ))}
-          </div>
-        </>
+      {top && (
+        <small className="block truncate">
+          {history.length} plays · Top artist {top[0]}
+        </small>
       )}
-      {!query && mixes.some((m) => m.tracks.length) && (
+      {mixes.some((m) => m.tracks.length) && (
         <div className="row flex-wrap">
           {mixes
             .filter((m) => m.tracks.length)
@@ -311,26 +343,8 @@ export function Shelves({ query }: { query: string }) {
             ))}
         </div>
       )}
-      {!!lists.length && (
-        <>
-          <h2>Your playlists</h2>
-          <div className="shelf">
-            {lists.map((l) => (
-              <div key={l.id}>
-                <button onClick={() => playList(l)}>
-                  <Cover list={l} />
-                  <b>{l.name}</b>
-                </button>
-                <button
-                  className="on"
-                  onClick={() => modal({ kind: "listEditor", list: l.id })}
-                >
-                  Edit · {l.list ? "YouTube" : l.tracks.length + " tracks"}
-                </button>
-              </div>
-            ))}
-          </div>
-        </>
+      {!mixes.some((m) => m.tracks.length) && (
+        <p>Play a song or like a track to start building mixes.</p>
       )}
     </div>
   );

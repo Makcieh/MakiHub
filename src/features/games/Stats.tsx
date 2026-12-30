@@ -1,11 +1,34 @@
 ﻿import { useState } from "react";
-import { useHub } from "../../stores/hub";
-import { duration, summary } from "../../lib/activity";
+import { Gamepad2 } from "lucide-react";
+import { GameThumb } from "./Planner";
+import type { Game } from "../../lib/model";
+import { prefs, useHub } from "../../stores/hub";
+import { duration, summary, streak } from "../../lib/activity";
 import { localDay, weekOf, shiftDay, asDate } from "../../lib/plan";
+
+function GameLabel({ game, name }: { game?: Game; name: string }) {
+  return (
+    <div className="row min-w-0">
+      {game ? (
+        <GameThumb game={game} preferIcon />
+      ) : (
+        <span className="plan-thumb">
+          <Gamepad2 size={18} />
+        </span>
+      )}
+      <b className="truncate" title={name}>
+        {name}
+      </b>
+    </div>
+  );
+}
+
 export function Stats({ compact = false }: { compact?: boolean }) {
   const rows = useHub((s) => s.data.playLog) ?? [],
     day = localDay(),
     [period, choose] = useState("Week");
+  const games = useHub((s) => s.data.games);
+  const limit = useHub((s) => s.data.prefs.playLimit ?? 0);
   const spans: Record<string, string> = {
     Today: day,
     Week: weekOf(day)[0],
@@ -14,7 +37,15 @@ export function Stats({ compact = false }: { compact?: boolean }) {
   };
   const { seconds, ranking } = summary(rows, spans[period], day);
   const byDay = new Map<string, number>();
-  for (const r of rows) byDay.set(r.day, (byDay.get(r.day) ?? 0) + r.seconds);
+  const byId = new Map(games.map((g) => [g.id, g]));
+  const byName = new Map<string, Game>();
+  for (const r of rows) {
+    byDay.set(r.day, (byDay.get(r.day) ?? 0) + r.seconds);
+    // Rankings group by the name at play time, which can differ from today's title.
+    const game = byId.get(r.game);
+    if (game && !byName.has(r.name)) byName.set(r.name, game);
+  }
+  for (const g of games) if (!byName.has(g.name)) byName.set(g.name, g);
   const dates = Array.from({ length: compact ? 49 : 140 }, (_, i) =>
     shiftDay(weekOf(day)[6], i - (compact ? 48 : 139)),
   );
@@ -35,6 +66,33 @@ export function Stats({ compact = false }: { compact?: boolean }) {
           ))}
         </select>
       </div>
+      <small>
+        {streak([...byDay.keys()], day)} day streak ·{" "}
+        {duration(summary(rows, spans.Month, day).seconds)} this month
+      </small>
+      {!compact && (
+        <label className="row between">
+          Daily limit reminder (all games)
+          <select
+            aria-label="Daily play limit"
+            value={limit}
+            onChange={(e) => prefs({ playLimit: Number(e.target.value) })}
+          >
+            {[0, 30, 60, 90, 120, 180, 240].map((n) => (
+              <option key={n} value={n}>
+                {n ? n + " min" : "Off"}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!!limit && (
+        <progress
+          max={limit * 60}
+          value={byDay.get(day) ?? 0}
+          aria-label="Daily playtime"
+        />
+      )}
       <div
         className="heat"
         style={{ gridTemplateColumns: "repeat(" + dates.length / 7 + ",1fr)" }}
@@ -59,7 +117,7 @@ export function Stats({ compact = false }: { compact?: boolean }) {
       </small>
       {ranking.slice(0, compact ? 3 : 10).map(([name, t]) => (
         <div className="row between stat-line" key={name}>
-          <b className="truncate">{name}</b>
+          <GameLabel name={name} game={byName.get(name)} />
           <small>{duration(t)}</small>
         </div>
       ))}
@@ -78,7 +136,10 @@ export function Stats({ compact = false }: { compact?: boolean }) {
                 key={r.day + r.session + r.game}
                 className="row between stat-line"
               >
-                <b>{r.name}</b>
+                <GameLabel
+                  name={r.name}
+                  game={byId.get(r.game) ?? byName.get(r.name)}
+                />
                 <small>
                   {asDate(r.day).toLocaleDateString()} · {duration(r.seconds)}
                 </small>

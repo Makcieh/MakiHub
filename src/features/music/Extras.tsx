@@ -1,4 +1,5 @@
-﻿import { Cover } from "./Library";
+﻿import { Pages } from "./Pages";
+import { Cover } from "./Library";
 import { Progress } from "../home/HomePlayer";
 import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -149,7 +150,7 @@ export function History() {
           minute: "2-digit",
         }),
       }));
-  const [limit, more] = useState(40);
+
   return (
     <>
       <div className="row between tools-row">
@@ -161,35 +162,35 @@ export function History() {
       {!rows.length && (
         <p>Your listening history starts when you play a track.</p>
       )}
-      {rows.slice(0, limit).map(({ track, label }, i) => (
-        <button
-          key={i}
-          className="track row w-full text-left"
-          onClick={() =>
-            play(
-              rows.map((r) => r.track),
-              i,
-            )
-          }
-        >
-          <Art track={track} />
-          <span className="flex-1 min-w-0 mx-2">
-            <b className="block truncate">{track.title}</b>
-            <small className="block truncate">{track.artist}</small>
-          </span>
-          <small>{label}</small>
-        </button>
-      ))}
-      {rows.length > limit && (
-        <button className="secondary" onClick={() => more(limit + 40)}>
-          Show more
-        </button>
-      )}
+      <Pages key={String(top)} items={rows}>
+        {({ track, label }, i) => (
+          <button
+            key={i}
+            className="track row w-full text-left"
+            onClick={() =>
+              play(
+                rows.map((r) => r.track),
+                i,
+              )
+            }
+          >
+            <Art track={track} />
+            <span className="flex-1 min-w-0 mx-2">
+              <b className="block truncate">{track.title}</b>
+              <small className="block truncate">{track.artist}</small>
+            </span>
+            <small>{label}</small>
+          </button>
+        )}
+      </Pages>
     </>
   );
 }
-export function PlaylistFolders() {
-  const lists = useHub((s) => s.data.playlists);
+export function PlaylistFolders({
+  subset,
+}: { subset?: import("../../lib/model").Playlist[] } = {}) {
+  const all = useHub((s) => s.data.playlists);
+  const lists = subset ?? all;
   const [filter, change] = useState(""),
     [id, edit] = useState(""),
     [folder, set] = useState("");
@@ -211,46 +212,59 @@ export function PlaylistFolders() {
           <option key={v}>{v}</option>
         ))}
       </datalist>
-      {lists
-        .filter((l) => !filter || l.folder === filter)
-        .map((l) => (
+      <Pages
+        key={filter}
+        items={lists.filter((l) => !filter || l.folder === filter)}
+      >
+        {(l) => (
           <div key={l.id}>
-            <div className="row track">
-              <button
-                className="row flex-1 min-w-0 text-left"
-                onClick={() => playList(l)}
-              >
-                <Cover list={l} />
-                <span className="min-w-0">
-                  <b className="block truncate">{l.name}</b>
-                  <small>
-                    {l.folder ? l.folder + " · " : ""}
-                    {l.list ? "YouTube" : l.tracks.length + " tracks"}
-                  </small>
-                </span>
-              </button>
-              <Icon
-                icon={Pencil}
-                label="Edit playlist"
-                onClick={() => modal({ kind: "listEditor", list: l.id })}
-              />
-              <Icon
-                icon={FolderInput}
-                label="Move to folder"
-                onClick={() => {
-                  edit(id === l.id ? "" : l.id);
-                  set(l.folder ?? "");
-                }}
-              />
-              <Icon
-                label="Remove playlist"
-                icon={Trash2}
-                onClick={() => {
-                  change("");
-                  remove("playlists", l);
-                }}
-              />
-            </div>
+            {id !== l.id && (
+              <div className="row track">
+                <button
+                  className="row flex-1 min-w-0 text-left"
+                  onClick={() => playList(l)}
+                >
+                  <Cover list={l} />
+                  <span className="min-w-0">
+                    <b className="block truncate">{l.name}</b>
+                    <small className="block truncate">
+                      {l.resumeIndex !== undefined
+                        ? "Resume #" +
+                          Math.min(l.resumeIndex + 1, l.tracks.length) +
+                          " · "
+                        : l.folder
+                          ? l.folder + " · "
+                          : ""}
+                      {l.list
+                        ? "YouTube"
+                        : l.tracks.length +
+                          (l.tracks.length === 1 ? " track" : " tracks")}
+                    </small>
+                  </span>
+                </button>
+                <Icon
+                  icon={Pencil}
+                  label="Edit playlist"
+                  onClick={() => modal({ kind: "listEditor", list: l.id })}
+                />
+                <Icon
+                  icon={FolderInput}
+                  label="Move to folder"
+                  onClick={() => {
+                    edit(id === l.id ? "" : l.id);
+                    set(l.folder ?? "");
+                  }}
+                />
+                <Icon
+                  label="Remove playlist"
+                  icon={Trash2}
+                  onClick={() => {
+                    change("");
+                    remove("playlists", l);
+                  }}
+                />
+              </div>
+            )}
             {id === l.id && (
               <form
                 className="row inline-form"
@@ -275,10 +289,18 @@ export function PlaylistFolders() {
                   placeholder="Folder name or blank to remove"
                 />
                 <button className="primary">Save</button>
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={() => edit("")}
+                >
+                  Cancel
+                </button>
               </form>
             )}
           </div>
-        ))}
+        )}
+      </Pages>
     </>
   );
 }

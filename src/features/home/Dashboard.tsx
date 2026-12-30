@@ -1,4 +1,5 @@
-﻿import {
+﻿import { Forecast } from "./Forecast";
+import {
   useEffect,
   useState,
   type ReactNode,
@@ -331,56 +332,12 @@ function Today() {
 }
 function Weather() {
   const location = useHub((s) => s.data.prefs.location);
-  const [report, set] = useState("Loading weather…"),
-    [now, tick] = useState(new Date());
+  const [now, tick] = useState(new Date());
   useEffect(() => {
-    const t = setInterval(() => tick(new Date()), 1000);
+    const t = setInterval(() => tick(new Date()), 15000);
     return () => clearInterval(t);
   }, []);
-  useEffect(() => {
-    if (!location) return;
-    let live = true;
-    const read = () =>
-      fetch(
-        "https://api.open-meteo.com/v1/forecast?latitude=" +
-          location.lat +
-          "&longitude=" +
-          location.lon +
-          "&current=temperature_2m,weather_code",
-        { signal: AbortSignal.timeout(12000) },
-      )
-        .then((r) => r.json())
-        .then(({ current: c }) => {
-          const code = c.weather_code;
-          if (live)
-            set(
-              Math.round(c.temperature_2m) +
-                "°C · " +
-                (code === 0
-                  ? "Clear"
-                  : code < 4
-                    ? "Cloudy"
-                    : code < 50
-                      ? "Fog"
-                      : code >= 95
-                        ? "Thunderstorms"
-                        : (code >= 71 && code <= 77) ||
-                            code === 85 ||
-                            code === 86
-                          ? "Snow"
-                          : "Rain"),
-            );
-        })
-        .catch(() => {
-          if (live) set("Weather unavailable");
-        });
-    read();
-    const id = setInterval(read, 1800000);
-    return () => {
-      live = false;
-      clearInterval(id);
-    };
-  }, [location]);
+
   return (
     <div className="clock-widget">
       <strong>
@@ -389,7 +346,7 @@ function Weather() {
       {location ? (
         <>
           <b>{location.name}</b>
-          <span>{report}</span>
+          <Forecast key={location.lat + "," + location.lon} place={location} />
           <button
             className="selection-link"
             onClick={() => visit("https://open-meteo.com/")}

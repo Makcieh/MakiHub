@@ -82,10 +82,12 @@ try {
         buffer: audio,
       })),
     );
+  await click("Classic");
+  await click("Queue");
   await page.getByTitle("Play Quiet room").click();
   await page.locator(".local-stage").waitFor();
   await page
-    .locator(".now")
+    .locator(".dock")
     .getByRole("button", { name: "Pause", exact: true })
     .click();
   await page
@@ -96,7 +98,7 @@ try {
     await page.locator(".tracks .track").first().innerText(),
     /Silence/,
   );
-  await page.getByText("Synced lyrics", { exact: false }).first().click();
+  await click("Synced lyrics");
   await page
     .getByLabel("Load LRC lyrics")
     .setInputFiles({
@@ -105,6 +107,7 @@ try {
       buffer: Buffer.from("[00:00]Test marker"),
     });
   await page.getByText("Test marker", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
   await shot("music");
   await page.getByLabel("Search music").fill("quiet");
   assert.equal(await page.locator(".tracks .track").count(), 1);
@@ -128,14 +131,91 @@ try {
       .evaluate((el) => el.scrollWidth - el.clientWidth);
     assert.ok(overflow <= 2, name + " overflows by " + overflow);
     if (name === "Music") {
+      await click("Library");
       await click("Local");
       await page.getByText("Quiet room", { exact: true }).first().waitFor();
       await shot("narrow");
     }
   }
+  const city = page.getByLabel("Weather city", { exact: true });
+  await page.route("https://geocoding-api.open-meteo.com/**", (route) => {
+    const name = new URL(route.request().url()).searchParams.get("name");
+    return route.fulfill({
+      json:
+        name === "Santa Rosa"
+          ? {
+              results: [
+                {
+                  name,
+                  admin2: "Province of Laguna",
+                  admin3: "City of Santa Rosa",
+                  country: "Philippines",
+                  country_code: "PH",
+                  latitude: 14.31,
+                  longitude: 121.11,
+                },
+                {
+                  name,
+                  admin2: "Province of Nueva Ecija",
+                  country: "Philippines",
+                  country_code: "PH",
+                  latitude: 15.42,
+                  longitude: 120.94,
+                },
+              ],
+            }
+          : {},
+    });
+  });
+  await page.route("https://api.open-meteo.com/**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const correct =
+      params.get("latitude") === "14.31" &&
+      params.get("longitude") === "121.11";
+    return route.fulfill({
+      json: {
+        current: { temperature_2m: correct ? 27.1 : 19, weather_code: 0 },
+      },
+    });
+  });
+  await city.fill("Santa Rosa City, Philippines");
+  await city.press("Enter");
+  const result = page.locator(".city-results button");
+  await result.first().waitFor();
+  assert.equal(await result.count(), 1);
+  assert.equal(
+    await result.innerText(),
+    "Santa Rosa City, Laguna, Philippines",
+  );
+  await city.fill("Santa Rosa, Laguna");
+  assert.equal(await result.count(), 0);
+  await click("Search");
+  await result.click();
+  await page.reload();
+  const clock = page.locator(".clock-widget");
+  await clock.getByText("Santa Rosa City, Laguna, Philippines").waitFor();
+  await clock.getByText("27°C · Clear").waitFor();
+  await nav("Settings");
+  await click("Clear city");
+  await city.fill("Test city");
+  await click("Enter coordinates instead");
+  await page.getByLabel("Latitude", { exact: true }).fill("91");
+  await page.getByLabel("Longitude", { exact: true }).fill("121.11");
+  await click("Save city");
+  assert.equal(
+    await page
+      .getByLabel("Latitude", { exact: true })
+      .evaluate((el) => el.validity.rangeOverflow),
+    true,
+  );
+  await page.getByLabel("Latitude", { exact: true }).fill("14.31");
+  await click("Save city");
+  await nav("Home");
+  await clock.getByText("Test city").waitFor();
+  await clock.getByText("27°C · Clear").waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Quick tasks, week drag, board, focus, silent local audio, LRC, queue reorder, search, persistence and narrow layouts passed.",
+    "Quick tasks, week drag, board, focus, silent local audio, LRC, queue reorder, search, persistence, narrow layouts, city lookup, manual coordinates and weather passed.",
   );
 } catch (e) {
   if (page && process.env.MAKIHUB_PREVIEW)

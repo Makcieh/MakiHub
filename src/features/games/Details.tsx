@@ -130,7 +130,11 @@ export function GameDetails({ game }: { game: Game }) {
 }
 export function GameRules() {
   const session = useSessions();
-  const { games, playLog } = useHub((s) => s.data);
+  const {
+    games,
+    playLog,
+    prefs: { playLimit },
+  } = useHub((s) => s.data);
   const paused = useRef(""),
     sent = useRef(new Set<string>());
   const shouldPause = games.some((g) => g.pauseMusic && session(g));
@@ -147,6 +151,21 @@ export function GameRules() {
   }, [shouldPause]);
   useEffect(() => {
     const today = localDay();
+    if (
+      playLimit &&
+      !sent.current.has(today) &&
+      games.some((g) => session(g)) &&
+      (playLog ?? []).reduce(
+        (n, r) => n + (r.day === today ? r.seconds : 0),
+        0,
+      ) >=
+        playLimit * 60
+    ) {
+      sent.current.add(today);
+      reminder(
+        "Daily playtime limit reached · " + playLimit + " min across all games",
+      );
+    }
     for (const g of games) {
       if (!g.limit || !session(g)) continue;
       const id = g.id + today;
@@ -161,6 +180,6 @@ export function GameRules() {
         reminder(g.name + " · Daily playtime limit reached");
       }
     }
-  }, [games, playLog, session]);
+  }, [games, playLog, session, playLimit]);
   return null;
 }

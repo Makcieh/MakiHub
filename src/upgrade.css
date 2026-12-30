@@ -209,6 +209,16 @@ select.fit,
   font-size: 13px;
   font-weight: 550;
 }
+.city-results {
+  display: grid;
+  max-height: 215px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.city-results button {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--line);
+}
 .selection-link:hover {
   text-decoration: underline;
 }
@@ -286,8 +296,20 @@ form.inline-form,
   height: 8px;
 }
 .stat-line {
-  padding: 12px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
+}
+.stat-line .plan-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--track);
+}
+.stat-line > small {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .stats-panel h3 {
   margin: 22px 0 6px;

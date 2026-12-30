@@ -1,4 +1,4 @@
-//! Desktop OAuth stays in the native process. Only playlist metadata goes to the UI.
+//! Desktop OAuth stays in the native process. Only YouTube metadata goes to the UI.
 use crate::storage::{crypt, path, write_atomic};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use reqwest::{redirect::Policy, Client};
@@ -357,6 +357,15 @@ async fn authorized(app: &AppHandle) -> Res<catalog::Api> {
 pub async fn youtube_playlists(app: AppHandle) -> Res<Value> {
     let _operation = Operation::start()?;
     authorized(&app).await?.playlists().await
+}
+#[tauri::command]
+pub async fn youtube_search(app: AppHandle, query: String, cursor: String) -> Res<Value> {
+    let query = query.trim();
+    if query.is_empty() || query.chars().count() > 200 || cursor.len() > 1024 {
+        return Err("Enter a song or artist using up to 200 characters.".into());
+    }
+    let _operation = Operation::start()?;
+    authorized(&app).await?.search(query, &cursor).await
 }
 #[tauri::command]
 pub async fn youtube_tracks(app: AppHandle, list: String) -> Res<Value> {

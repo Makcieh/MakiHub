@@ -61,7 +61,7 @@ MakiHub runs on **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runti
 | --- | --- |
 | **Home** | Rearrange widgets, pin shortcuts and choose a theme, wallpaper, slideshow or muted video. |
 | **Games** | Scan Steam, Epic and supported Windows launchers. Add an EXE or shortcut, organize collections, track sessions and send a normal close request to a recognized game. |
-| **Music** | Import local audio, load your own LRC files, paste YouTube links, customize playlists and use the floating player. |
+| **Music** | Search YouTube by song or artist, import local audio, load your own LRC files, paste YouTube links, customize playlists and use the floating player. |
 | **Projects** | Open a site, repository, Explorer or VS Code. Keep notes, tasks, uptime samples and deployment history together. |
 | **Tasks** | Share a calendar with your gaming plans. Drag tasks across a daily board, repeat them on selected days and track habits. |
 
@@ -92,7 +92,7 @@ Screenshots use example data. New profiles start with an empty library and scan 
 
 Your library lives in `%APPDATA%\dev.maki.hub`. Export it through **Settings → Local backup**. Keep backups private. They can include file paths, launch arguments, notes, images and listening history.
 
-- **YouTube** works with public links. To sync owned music playlists, [set up a personal Google Desktop OAuth client](docs/guide.md#youtube-library). Some videos restrict embedded playback.
+- **YouTube** works with public links. To search YouTube in MakiHub or sync owned music playlists, [set up a personal Google Desktop OAuth client](docs/guide.md#youtube-library). Some videos restrict embedded playback.
 - **Cloudflare** sync uses your own read-only token. Windows protects the saved token and Google sign-in details separately from library backups.
 - **Network access** depends on what you use. Saved sites receive status checks while MakiHub runs. Weather, remote images, YouTube, GitHub and Cloudflare contact their respective services.
 - **Updates** are optional. Enable checks in **Settings → About MakiHub** to check GitHub at startup and daily. You decide when to download and install a stable release.

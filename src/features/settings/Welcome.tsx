@@ -13,8 +13,16 @@ import {
 } from "lucide-react";
 import { Dialog, Field, Switch } from "../../components/ui";
 import { defaults, type Mode } from "../../lib/model";
-import { desktop } from "../../lib/desktop";
-import { prefs, useHub, visit, notify } from "../../stores/hub";
+import { desktop, native } from "../../lib/desktop";
+import {
+  prefs,
+  useHub,
+  visit,
+  notify,
+  flush,
+  data,
+  modal,
+} from "../../stores/hub";
 import { checkRelease, releases, repository } from "../../lib/releases";
 import { version } from "../../../package.json";
 import { ThemeChoices } from "./Appearance";
@@ -103,15 +111,48 @@ export function Welcome() {
   );
 }
 
-const useRelease = create(() => ({ busy: false, message: "" }));
+const useRelease = create(() => ({
+  busy: false,
+  message: "",
+  target: "",
+  ready: false,
+}));
+async function installer(target: string, install = false) {
+  useRelease.setState({
+    busy: true,
+    message: install ? "Verifying installer…" : "Downloading and verifying…",
+  });
+  try {
+    if (install) {
+      await flush();
+      if (useHub.getState().error) throw Error("Save changes before updating.");
+    }
+    await native("update_installer", { target, install });
+    useRelease.setState({
+      ready: true,
+      message: "MakiHub v" + target + " is ready to install.",
+    });
+  } catch (e) {
+    useRelease.setState({ ready: false, message: String(e) });
+  } finally {
+    useRelease.setState({ busy: false });
+  }
+}
 async function check(automatic = false) {
   if (useRelease.getState().busy) return;
   useRelease.setState({ busy: true, message: "Checking GitHub…" });
   try {
     const message = await checkRelease(version);
-    useRelease.setState({ message });
-    if (automatic && message.endsWith(" is available."))
-      notify(message + " Open Settings to download.");
+    const target = /^MakiHub v([\d.]+) is available/.exec(message)?.[1] ?? "";
+    const ready =
+      !!target &&
+      useRelease.getState().target === target &&
+      useRelease.getState().ready;
+    useRelease.setState({ message, target, ready });
+    if (automatic && target) {
+      if (!ready && data().prefs.downloadUpdates) await installer(target);
+      notify(message + " Open Settings to update.");
+    }
   } catch {
     useRelease.setState({
       message: "Couldn’t check GitHub. Try again later or open Releases.",
@@ -133,15 +174,16 @@ export function UpdateCheck() {
 
 export function About() {
   const enabled = useHub((s) => s.data.prefs.checkUpdates);
-  const { busy, message } = useRelease();
+  const { busy, message, target, ready } = useRelease();
+  const automatic = useHub((s) => s.data.prefs.downloadUpdates);
   return (
     <section className="card settings-card">
       <h2>
         <Info /> About MakiHub <small>v{version}</small>
       </h2>
       <p>
-        Get notified about new stable releases. Downloads and installation are
-        manual.
+        Get stable releases from GitHub. Windows Setup opens only when you
+        choose Install. Portable users can get the ZIP from Releases.
       </p>
       {desktop && (
         <Switch
@@ -163,7 +205,33 @@ export function About() {
           Releases <ExternalLink size={14} />
         </button>
       </div>
+      {desktop && enabled && (
+        <Switch
+          label="Download verified updates automatically"
+          value={!!automatic}
+          onChange={(downloadUpdates) => prefs({ downloadUpdates })}
+        />
+      )}
       {message && <p role="status">{message}</p>}
+      {desktop && target && (
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() =>
+            ready
+              ? modal({
+                  kind: "confirm",
+                  title: "Install MakiHub v" + target + "?",
+                  text: "MakiHub will close and open Windows Setup. This installs the desktop app separately from any portable copy.",
+                  label: "Install",
+                  action: () => void installer(target, true),
+                })
+              : void installer(target)
+          }
+        >
+          {ready ? "Install" : "Download"} v{target}
+        </button>
+      )}
       <div className="row flex-wrap support-links">
         <button onClick={() => visit(repository + "/blob/main/CHANGELOG.md")}>
           What’s new

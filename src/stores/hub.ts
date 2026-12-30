@@ -86,12 +86,14 @@ export function notify(msg: unknown, undo?: () => void) {
 let pending = Promise.resolve();
 export const flush = () => pending;
 export function update(part: Partial<Data>) {
-  const next = { ...data(), ...part };
+  saveLibrary({ ...data(), ...part }, part.journal !== undefined);
+}
+export function saveLibrary(next: Data, debounce = false) {
   useHub.setState({ data: next });
   pending = pending
     .then(async () => {
       if (next !== data()) return;
-      if (part.journal !== undefined) {
+      if (debounce) {
         // Batch typing while keeping the pending write visible to flush().
         await new Promise((resolve) => setTimeout(resolve, 350));
         if (next !== data()) return;

@@ -20,6 +20,8 @@ import { Appearance } from "./Appearance";
 import { Preferences } from "./Preferences";
 import { About } from "./Welcome";
 import {
+  flush,
+  saveLibrary,
   scanGames,
   data,
   modal,
@@ -43,9 +45,11 @@ async function backup() {
     notify(e);
   }
 }
-async function restore() {
+async function restore(stamp?: number) {
   try {
-    const text = await native<string | null>("import_backup");
+    const text = stamp
+      ? await native<string>("recovery", { stamp })
+      : await native<string | null>("import_backup");
     if (text === null) return;
     const result = schema.safeParse(JSON.parse(text));
     if (!result.success)
@@ -67,7 +71,7 @@ async function restore() {
       label: "Restore",
       action: () => {
         stop();
-        update(d);
+        saveLibrary(d);
         check();
         void scanGames();
         notify("Backup restored");
@@ -231,6 +235,64 @@ function StartupSettings() {
     </section>
   );
 }
+function Recovery() {
+  const days = useHub((s) => s.data.prefs.backupDays ?? 0);
+  const [dates, setDates] = useState<number[]>([]);
+  useEffect(() => {
+    let live = true;
+    native<number[]>("backups", { days: 0 })
+      .then((rows) => {
+        if (live) setDates(rows);
+      })
+      .catch(notify);
+    return () => {
+      live = false;
+    };
+  }, [days]);
+  return (
+    <>
+      <label className="row between">
+        Automatic backups
+        <select
+          className="fit"
+          value={days}
+          onChange={async (e) => {
+            const backupDays = Number(e.target.value) as 0 | 1 | 7;
+            prefs({ backupDays });
+            if (backupDays) {
+              await flush();
+              native<number[]>("backups", { days: backupDays })
+                .then(setDates)
+                .catch(notify);
+            }
+          }}
+        >
+          <option value={0}>Off</option>
+          <option value={1}>Daily</option>
+          <option value={7}>Weekly</option>
+        </select>
+      </label>
+      <small>
+        Keep the latest five library copies on this PC while MakiHub runs. Media
+        files and credentials are excluded.
+      </small>
+      {dates.length > 0 && (
+        <details>
+          <summary>Recovery points · {dates.length}</summary>
+          {dates.map((stamp) => (
+            <button
+              className="selection-link block mt-3"
+              key={stamp}
+              onClick={() => void restore(stamp)}
+            >
+              Restore · {new Date(stamp * 1000).toLocaleString()}
+            </button>
+          ))}
+        </details>
+      )}
+    </>
+  );
+}
 export function Settings() {
   const p = useHub((s) => s.data.prefs);
   return (
@@ -269,6 +331,7 @@ export function Settings() {
               <HardDrive />
               Local backup
             </h2>
+            {desktop && <Recovery />}
             <p>
               Includes tasks, wallpaper, library, covers, queue and preferences.
               Your encrypted token stays on this PC.
@@ -278,7 +341,7 @@ export function Settings() {
                 <Download />
                 Export backup
               </button>
-              <button onClick={restore} className="secondary">
+              <button onClick={() => void restore()} className="secondary">
                 <Upload />
                 Import backup
               </button>

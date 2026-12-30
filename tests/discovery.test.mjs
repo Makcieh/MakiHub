@@ -31,6 +31,16 @@ const installed = new Map([
   [minecraft.source, ""],
 ]);
 
+test("statistics icons are separate from full covers and saved games", () => {
+  const found = detectedGame.parse({ ...steam, icon: "square Steam icon" });
+  const [game] = reconcileGames([], [found]);
+  const art = installedArtwork([found]);
+  assert.equal(gameArt(game, art), steam.art);
+  assert.equal(gameArt(game, art, true), found.icon);
+  assert.equal(gameArt({ ...game, source: undefined }, art, true), found.icon);
+  assert.equal(gameArt(game, installedArtwork([steam]), true), "");
+  assert.equal("icon" in game, false);
+});
 test("rescan updates paths without overwriting pins, favorite, history or user covers", () => {
   const [g] = reconcileGames([], [steam]);
   const edited = {

@@ -1,4 +1,5 @@
-﻿import { useEffect, useState, useRef } from "react";
+﻿import { thumbnail } from "../../stores/player";
+import { useEffect, useState, useRef } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -12,7 +13,8 @@ import {
 } from "lucide-react";
 import { Field, Icon, Switch } from "../../components/ui";
 import { prefs, notify, useHub, modal, visit } from "../../stores/hub";
-import { startPages, type Data } from "../../lib/model";
+import { startPages } from "../../lib/model";
+import { CitySearchError, searchCities, type Place } from "../../lib/weather";
 import { readWallpaper } from "./Appearance";
 
 function videoFile(input?: File | null) {
@@ -75,7 +77,8 @@ function tint(img: HTMLImageElement) {
     ")"
   );
 }
-export function Backdrop() {
+export function Backdrop({ tone }: { tone?: number }) {
+  const song = useHub((s) => s.data.queue[s.data.index]);
   const p = useHub((s) => s.data.prefs);
   const [index, advance] = useState(0),
     [url, setUrl] = useState("");
@@ -87,7 +90,7 @@ export function Backdrop() {
     return () => window.removeEventListener("wallpaper-video", refresh);
   }, []);
   useEffect(() => {
-    if (!p.video) return;
+    if (!p.video || tone !== undefined) return;
     let live = true,
       path = "";
     videoFile()
@@ -108,22 +111,27 @@ export function Backdrop() {
       if (path) URL.revokeObjectURL(path);
       setUrl("");
     };
-  }, [p.video, revision]);
+  }, [p.video, revision, tone]);
   useEffect(() => {
-    if (!p.slides?.length || p.video) return;
+    if (!p.slides?.length || p.video || p.dynamicTheme) return;
     const id = setInterval(
       () => advance((i) => i + 1),
       (p.slideMinutes ?? 5) * 60000,
     );
     return () => clearInterval(id);
-  }, [p.slides, p.slideMinutes, p.video]);
-  const src = p.slides?.length
-    ? p.slides[index % p.slides.length]
-    : p.wallpaper;
+  }, [p.slides, p.slideMinutes, p.video, p.dynamicTheme]);
+  const src =
+    tone !== undefined && p.dynamicTheme === "Music" && song
+      ? thumbnail(song)
+      : p.slides?.length
+        ? p.slides[(tone ?? index) % p.slides.length]
+        : tone !== undefined
+          ? undefined
+          : p.wallpaper;
   useEffect(() => {
     const img = art.current,
       app = img?.parentElement;
-    if (!img || !app || !p.autoColor) return;
+    if (!img || !app || !p.autoColor || tone !== undefined) return;
     const change = () => {
       const c = tint(img);
       if (c) app.style.setProperty("--art-accent", c);
@@ -134,7 +142,7 @@ export function Backdrop() {
       img.removeEventListener("load", change);
       app.style.removeProperty("--art-accent");
     };
-  }, [src, p.autoColor, p.video, url]);
+  }, [src, p.autoColor, p.video, url, tone]);
   const style = {
     opacity: p.intensity / 100,
     filter: "blur(" + p.blur + "px)",
@@ -201,42 +209,54 @@ function Upload({
     </>
   );
 }
-type Place = NonNullable<Data["prefs"]["location"]>;
 function Location() {
   const place = useHub((s) => s.data.prefs.location);
   const [query, set] = useState(""),
     [found, show] = useState<Place[]>([]),
+    [manual, setManual] = useState(false),
     [msg, say] = useState("");
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  function resetSearch() {
+    request.current?.abort();
+    request.current = null;
+    show([]);
+    say("");
+  }
+  function choose(location: Place) {
+    prefs({ location });
+    resetSearch();
+    set("");
+    setManual(false);
+  }
   async function search() {
     if (query.trim().length < 2) return;
+    resetSearch();
+    const current = new AbortController();
+    request.current = current;
     say("Searching…");
-    show([]);
     try {
-      const res = await fetch(
-        "https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&name=" +
-          encodeURIComponent(query.trim()),
-        { signal: AbortSignal.timeout(12000) },
+      const places = await searchCities(
+        query,
+        AbortSignal.any([current.signal, AbortSignal.timeout(15000)]),
       );
-      if (!res.ok) throw Error();
-      const body = await res.json();
-      show(
-        (body.results ?? []).map(
-          (v: {
-            name: string;
-            admin1: string;
-            country: string;
-            latitude: number;
-            longitude: number;
-          }) => ({
-            name: [v.name, v.admin1, v.country].filter(Boolean).join(", "),
-            lat: v.latitude,
-            lon: v.longitude,
-          }),
-        ),
+      if (current.signal.aborted) return;
+      show(places);
+      say(
+        places.length
+          ? ""
+          : "No matches. Try the city alone or add a comma before the province.",
       );
-      say(body.results?.length ? "" : "No matches. Try a nearby city.");
-    } catch {
-      say("City search unavailable. Check your connection.");
+    } catch (error) {
+      if (current.signal.aborted) return;
+      say(
+        error instanceof CitySearchError
+          ? error.message
+          : "Couldn’t reach city search. Check your connection and retry.",
+      );
+    } finally {
+      if (request.current === current) request.current = null;
     }
   }
   return (
@@ -248,42 +268,102 @@ function Location() {
           <Icon
             icon={Trash2}
             label="Clear city"
-            onClick={() => prefs({ location: undefined })}
+            onClick={() => {
+              prefs({ location: undefined });
+              localStorage.removeItem("weather-week");
+            }}
           />
         </div>
       )}
       <form
-        className="row inline-form"
+        className={manual ? undefined : "row inline-form"}
         onSubmit={(e) => {
           e.preventDefault();
-          search();
+          if (!manual) return void search();
+          const fields = new FormData(e.currentTarget);
+          choose({
+            name: query.trim(),
+            lat: Number(fields.get("lat")),
+            lon: Number(fields.get("lon")),
+          });
         }}
       >
         <input
           value={query}
-          placeholder="Search by city"
+          placeholder={manual ? "City label" : "City or city, province"}
           aria-label="Weather city"
-          onChange={(e) => set(e.target.value)}
+          maxLength={120}
+          onChange={(e) => {
+            resetSearch();
+            set(e.target.value);
+          }}
         />
-        <button className="secondary" disabled={query.trim().length < 2}>
+        {manual && (
+          <>
+            <small>
+              Use your city center’s coordinates in decimal degrees.
+            </small>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="Latitude">
+                <input
+                  type="number"
+                  name="lat"
+                  required
+                  step="any"
+                  min="-90"
+                  max="90"
+                  placeholder="14.60"
+                />
+              </Field>
+              <Field label="Longitude">
+                <input
+                  type="number"
+                  name="lon"
+                  required
+                  step="any"
+                  min="-180"
+                  max="180"
+                  placeholder="120.98"
+                />
+              </Field>
+            </div>
+          </>
+        )}
+        <button
+          className="secondary"
+          disabled={
+            query.trim().length < (manual ? 1 : 2) || msg === "Searching…"
+          }
+        >
           <MapPin />
-          Search
+          {manual ? "Save city" : "Search"}
         </button>
       </form>
-      {msg && <small>{msg}</small>}
-      {found.map((v, i) => (
-        <button
-          key={i}
-          className="selection-link text-left"
-          onClick={() => {
-            prefs({ location: v });
-            set("");
-            show([]);
-          }}
-        >
-          {v.name}
-        </button>
-      ))}
+      {(msg || !!found.length) && (
+        <small role="status">{msg || "Choose a location to save"}</small>
+      )}
+      {!!found.length && (
+        <div className="city-results">
+          {found.map((v) => (
+            <button
+              key={v.lat + "," + v.lon}
+              className="selection-link text-left"
+              onClick={() => choose(v)}
+            >
+              {v.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        className="selection-link self-start"
+        onClick={() => {
+          resetSearch();
+          setManual(!manual);
+        }}
+      >
+        {manual ? "Search by city" : "Enter coordinates instead"}
+      </button>
       <small>
         Searches and the chosen city's coordinates go to{" "}
         <button className="on" onClick={() => visit("https://open-meteo.com/")}>
@@ -367,6 +447,30 @@ export function Studio() {
           value={!!p.autoColor}
           onChange={(autoColor) => prefs({ autoColor })}
         />
+        <label className="row between">
+          Dynamic theme
+          <select
+            className="fit"
+            value={p.dynamicTheme ?? ""}
+            onChange={(e) =>
+              prefs({
+                dynamicTheme: (e.target.value ||
+                  undefined) as typeof p.dynamicTheme,
+              })
+            }
+          >
+            <option value="">Off</option>
+            <option value="Time">Time of day</option>
+            <option value="Music">Now playing</option>
+          </select>
+        </label>
+        {p.dynamicTheme && (
+          <small>
+            {p.dynamicTheme === "Music"
+              ? "Use the current cover and a track-specific palette during playback."
+              : "Change palette at 6 AM, noon, 6 PM and 9 PM. Add slideshow photos in night, morning, afternoon and evening order."}
+          </small>
+        )}
         <div className="studio-group">
           <h3>Moving backgrounds</h3>
           <div className="row flex-wrap">
