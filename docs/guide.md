@@ -1,6 +1,6 @@
 # MakiHub user guide
 
-[Overview](../README.md) ? [Windows releases](https://github.com/Makcieh/MakiHub/releases) ? [Release notes](../CHANGELOG.md)
+[Overview](../README.md) · [Windows releases](https://github.com/Makcieh/MakiHub/releases) · [Release notes](../CHANGELOG.md)
 
 A Windows x64 desktop hub built with Tauri 2, Rust, React, TypeScript, Vite and Tailwind. Use the desktop build for local scanning, launching, backups, Cloudflare sync, and tray controls.
 
@@ -30,7 +30,7 @@ Search for a track or artist across the queue, likes, local tracks, playlists an
 
 The first time you open MakiHub, choose a name, a theme and a starting layout. Use defaults to leave your name blank. You can change the display name in Settings and switch layouts on Home. Existing profiles skip this screen.
 
-Go to **Settings ? About MakiHub** to see the installed version, check for stable releases, open the changelog or report a problem. Automatic checks are off by default. Enabling them sends a request to the public GitHub releases API when the app starts and every 24 hours. It sends no library or account data. Enable **Download verified updates automatically** to stage the latest stable Windows installer. MakiHub checks its SHA-256 digest against the [GitHub release asset](https://docs.github.com/en/rest/releases/assets) before saving and again before opening Setup. Choose **Install** to close the app and run Setup. A portable copy stays separate. Portable users can replace their folder from the ZIP in Releases.
+Go to **Settings → About MakiHub** to see the installed version, check for stable releases, open the changelog or report a problem. Automatic checks are off by default. Enabling them sends a request to the public GitHub releases API when the app starts and every 24 hours. It sends no library or account data. Enable **Download verified updates automatically** to stage the latest stable Windows installer. MakiHub checks its SHA-256 digest against the [GitHub release asset](https://docs.github.com/en/rest/releases/assets) before saving and again before opening Setup. Choose **Install** to close the app and run Setup. A portable copy stays separate. Portable users can replace their folder from the ZIP in Releases.
 
 ## Run from source
 
@@ -72,6 +72,16 @@ Link a local folder to open it in Explorer or VS Code. Folder links stay on this
 Open **Settings → Startup** to launch MakiHub when you sign in to Windows. This switch manages plain shortcuts pointing to the current executable in your Windows Startup folder. It recognizes existing shortcuts, including ones created in Explorer. If you move the app, turn the switch off before moving it and back on from the new location. Keep the drive available at sign-in.
 
 Choose **Home**, **Games**, **Music**, **Projects** or **Tasks** as the opening page. **Start minimized to the system tray** applies to both sign-in and manual launches. Click the tray icon or open MakiHub again to reveal the running window. Backups include the opening page and tray preference. The sign-in shortcut stays local to this Windows account.
+
+## Quick Apps
+
+Select **Apps** above Settings in the sidebar or press **Ctrl+7** in MakiHub. Click an app to open it, or type part of its name, use the arrow keys to choose a match and press **Enter**. Press **Esc** to close the panel. Your current page stays open.
+
+Use the pin beside an app to keep it at the top. To remove a pin, hover over the tile or focus it with the keyboard and choose **Unpin**. **Browse** pins a local Windows executable (`.exe`) or shortcut (`.lnk`). You can also find your pinned apps in the **Ctrl+K** command palette. Launching from Quick Apps leaves game statistics and music settings alone.
+
+On **Home**, your pins appear under Search in the same order as Quick Apps. Click an icon to launch it, hover to see its name, or use the arrows to see more pins. Select **Pinned** to manage the list. The row disappears when you unpin the last app.
+
+The first time you open the panel, MakiHub reads supported apps from the Windows Start menu. Select **Refresh apps** after installing or removing software. Only pins are saved in your library. If a program moves, unpin the old entry and browse to the new location.
 
 ## Automatic game library
 
@@ -152,6 +162,24 @@ Use search, the environment filter and **Pinned** to narrow the Projects grid. *
 ## Personalize the launcher
 
 Go to **Settings → Appearance** to select Classic, Lagoon, Dusk or Daylight. Each preset sets an accent that you can then change independently. **Background image** accepts local JPG, PNG and WebP files up to 25 MB. Adjust visibility and blur, or use the trash icon to remove the wallpaper. MakiHub saves a resized copy in the local library and exported backups. The original file stays unchanged.
+
+## Ambient Mode
+
+Open **Settings → Appearance → Ambient Mode** and choose **Preview**, or press **Ctrl + Shift + A** in MakiHub. Click anywhere or press a key to return to the same page. Moving the pointer leaves the wallpaper visible. The first click dismisses the screen without activating the control underneath.
+
+Choose **Return animation** to preview how the Hub reappears. The default is **Fade**. Try **Slide up**, **Zoom**, **Edges**, **Cascade**, **Wipe** or **Bounce**, or select **None** for an instant return. **Replay** repeats the preview. Choose **Apply** to save your choice or **Cancel** to keep your previous setting. If you enable reduced motion in MakiHub or Windows, the Hub returns instantly and remembers your choice.
+
+Turn on **Start automatically** to show the wallpaper after 30 seconds or 1, 2, 5, 10 or 15 minutes without input in MakiHub. The default delay is two minutes. The timer waits while you edit text, use a dialog, watch YouTube in Music, or use the floating player. This setting applies only to the MakiHub window. It does not lock Windows.
+
+| Style | What you see |
+| --- | --- |
+| Pure | Your wallpaper alone |
+| Minimal | A clock, date and small song details during playback |
+| Music | Large album art, title and artist for the current track |
+| Productivity | Your next unfinished task and any active focus or break countdown |
+| Cinematic | A slow zoom that respects reduced motion |
+
+Choose a style first, then adjust brightness and the clock, music or weather switches. Pure always hides all text. Weather uses your city under **Personalization**. To rotate photos or play a muted video, use **Personalization → Moving backgrounds**. Ambient Mode uses the selected wallpaper even when a dynamic theme changes your normal background. Playback and focus sessions continue.
 
 ## Project shortcuts
 

@@ -1,22 +1,8 @@
 import { useEffect, useState } from "react";
-import { native, desktop } from "../../lib/desktop";
+import { windowsIcon, desktop } from "../../lib/desktop";
 import { gameArt, type Game } from "../../lib/model";
 import { useHub } from "../../stores/hub";
 
-// The same game can be visible on Home, in the title bar and in a dialog.
-// Share pending lookups. Keep icon bytes out of library.json and backups.
-const icons = new Map<string, Promise<string>>();
-function lookup(key: string, kind: Game["kind"], target: string) {
-  let result = icons.get(key);
-  if (!result) {
-    result = native<string | null>("game_icon", { kind, target })
-      .then((icon) => icon ?? "")
-      .catch(() => "");
-    icons.set(key, result);
-    if (icons.size > 80) icons.delete(icons.keys().next().value!);
-  }
-  return result;
-}
 export function useGameArtwork(
   game: Game,
   mode: "cover" | "preview" | "icon" = "cover",
@@ -47,7 +33,7 @@ export function useGameArtwork(
     let current = true;
     const timer = window.setTimeout(
       () => {
-        lookup(key, kind, target).then((src) => {
+        windowsIcon(scan, kind, target).then((src) => {
           if (current) setIcon({ key, src });
         });
       },
@@ -57,7 +43,7 @@ export function useGameArtwork(
       current = false;
       window.clearTimeout(timer);
     };
-  }, [key, kind, target, mode]);
+  }, [key, kind, target, mode, scan]);
   const windows =
     key && key === icon.key && !failed.includes(icon.src) ? icon.src : "";
   const src =

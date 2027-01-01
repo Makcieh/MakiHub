@@ -8,12 +8,15 @@ import {
   ArrowUpRight,
   Plus,
   CalendarCheck2,
+  LayoutGrid,
 } from "lucide-react";
+import { launchApp } from "../lib/desktop";
 import { Dialog, SearchBox } from "./ui";
 import {
   useGames,
   useHub,
   modal,
+  notify,
   visit,
   controlGame,
   useSessions,
@@ -22,7 +25,9 @@ import { play, playList } from "../stores/player";
 export function Palette() {
   const games = useGames();
   const session = useSessions();
-  const { projects, playlists, queue, liked, tasks } = useHub((s) => s.data);
+  const { projects, playlists, queue, liked, tasks, quickApps } = useHub(
+    (s) => s.data,
+  );
   const [q, search] = useState(""),
     [index, set] = useState(0);
   const tracks = [
@@ -36,6 +41,18 @@ export function Palette() {
     ).values(),
   ];
   const items = [
+    ...quickApps.map((app) => ({
+      label: app.name,
+      type: "App",
+      icon: LayoutGrid,
+      run: () => launchApp(app).catch(notify),
+    })),
+    {
+      label: "Quick Apps",
+      type: "Launcher",
+      icon: LayoutGrid,
+      run: () => modal({ kind: "apps" }),
+    },
     ...games.map((g) => ({
       label: g.name,
       type: session(g)?.multiple
@@ -85,13 +102,11 @@ export function Palette() {
       items[i].run();
     }
   }
-  useEffect(
-    () =>
-      document
-        .querySelector(".picker .selected")
-        ?.scrollIntoView({ block: "nearest" }),
-    [index],
-  );
+  useEffect(() => {
+    document
+      .querySelector(".picker .selected")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [index, q]);
   return (
     <Dialog title="Command palette" wide>
       <div
@@ -120,7 +135,7 @@ export function Palette() {
             search(v);
             set(0);
           }}
-          placeholder="Search games, projects, tasks and music"
+          placeholder="Search apps, games, projects, tasks and music"
         />
         <div className="picker">
           {items.map(({ label, type, icon: Glyph }, i) => (

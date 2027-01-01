@@ -21,7 +21,10 @@ import { Sidebar, Titlebar } from "./components/Shell";
 import { MiniPlayer } from "./components/MiniPlayer";
 import { Dialog } from "./components/ui";
 import { Palette } from "./components/Palette";
-import { accents } from "./lib/model";
+import { accents, ambientDefaults } from "./lib/model";
+import { localSong } from "./lib/sound";
+import { useAmbient } from "./features/ambient/useAmbient";
+import { AmbientScreen } from "./features/ambient/AmbientScreen";
 import { desktop, native, win } from "./lib/desktop";
 import {
   scanGames,
@@ -54,6 +57,7 @@ import "./upgrade.css";
 import "./studio.css";
 import "./features/music/deck.css";
 import "./features/music/fit.css";
+import "./features/ambient/ambient.css";
 import { toggle } from "./stores/player";
 const Settings = lazy(() =>
   import("./features/settings/Settings").then((m) => ({ default: m.Settings })),
@@ -61,6 +65,7 @@ const Settings = lazy(() =>
 const Games = lazy(() =>
   import("./features/games/Games").then((m) => ({ default: m.Games })),
 );
+const QuickApps = lazy(() => import("./features/apps/QuickApps"));
 const GameDialog = lazy(() =>
   import("./features/games/GameDialog").then((m) => ({
     default: m.GameDialog,
@@ -83,6 +88,8 @@ const pages = { Home, Games, Music, Projects, Settings, Tasks };
 function Overlay() {
   const m = useHub((s) => s.modal);
   switch (m?.kind) {
+    case "apps":
+      return <QuickApps />;
     case "details":
       return <GameDetails game={m.game} />;
     case "inbox":
@@ -169,6 +176,7 @@ function App() {
   }, []);
   const {
     page,
+    modal: openedDialog,
     data: { prefs },
     toast,
     error,
@@ -188,6 +196,11 @@ function App() {
       const shortcut = useHub.getState().data.prefs.keys ?? {};
       if (e.ctrlKey && !e.altKey && !e.shiftKey && !e.repeat) {
         const key = e.key.toLowerCase();
+        if (key === "7" && !document.querySelector("dialog[open]")) {
+          e.preventDefault();
+          modal({ kind: "apps" });
+          return;
+        }
         if (key === (shortcut.task ?? "j")) {
           e.preventDefault();
           modal({ kind: "task" });
@@ -268,7 +281,17 @@ function App() {
       ? "Gaming"
       : activeMode(prefs, clock);
   const playing = usePlayer((s) => s.playing);
+  const loading = usePlayer((s) => s.loading);
   const current = useHub((s) => s.data.queue[s.data.index]?.video);
+  const ambientOptions = prefs.ambient ?? ambientDefaults;
+  const ambient = useAmbient(
+    ambientOptions,
+    !!(compact || prefs.setupPending || openedDialog || error),
+    page === "Music" &&
+      !!current &&
+      !localSong(current) &&
+      (playing || loading),
+  );
   const dynamic = prefs.dynamicTheme;
   const hour = clock.getHours();
   const tone =
@@ -293,7 +316,11 @@ function App() {
   return (
     <ModeContext.Provider value={mode}>
       <div
+        ref={ambient.shell}
         data-mode={mode}
+        data-ambient={ambient.active ? ambientOptions.style : undefined}
+        data-return={ambientOptions.returnAnimation}
+        data-hidden={ambient.hidden || undefined}
         data-compact-nav={prefs.compactNav}
         data-quiet={prefs.reduceMotion}
         className={
@@ -314,12 +341,17 @@ function App() {
                     tone
                   ],
             "--glass": 100 - (prefs.glass ?? 8) + "%",
+            "--ambient-brightness": ambientOptions.brightness / 100,
             zoom: compact ? 1 : (prefs.scale ?? 100) / 100,
             height: compact ? "100dvh" : 10000 / (prefs.scale ?? 100) + "dvh",
           } as React.CSSProperties
         }
       >
-        <Backdrop tone={tone} />
+        <Backdrop
+          tone={ambient.active ? undefined : tone}
+          ambient={ambient.active}
+          hidden={ambient.hidden || compact}
+        />
         <MusicKeys />
         <GameRules />
         {compact && <FloatingPlayer />}
@@ -335,7 +367,9 @@ function App() {
               </Suspense>
             )}
             <div hidden={page !== "Music"}>
-              <Music />
+              <Music
+                suspendVisualizer={ambient.active || ambient.hidden || compact}
+              />
             </div>
           </div>
         </main>
@@ -348,6 +382,9 @@ function App() {
           </Suspense>
         )}
         <UpdateCheck />
+        {ambient.active && (
+          <AmbientScreen options={ambientOptions} dismiss={ambient.dismiss} />
+        )}
         {toast && (
           <div role="status" className="toast">
             {toast}{" "}

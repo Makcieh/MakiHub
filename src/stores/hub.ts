@@ -31,7 +31,7 @@ export type Modal =
   | { kind: "plan"; gameId?: string; day?: string }
   | { kind: "focus" | "playing" | "queue" | "expanded" }
   | { kind: "project"; item?: Project }
-  | { kind: "palette" | "song" | "playlist" }
+  | { kind: "palette" | "song" | "playlist" | "apps" }
   | {
       kind: "confirm";
       title: string;

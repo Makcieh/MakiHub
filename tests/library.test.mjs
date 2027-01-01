@@ -8,7 +8,73 @@ import {
   moveQueue,
   mergeProjects,
   accents,
+  ambientDefaults,
+  ambientStyles,
+  ambientDelays,
+  returnAnimations,
+  appKind,
 } from "../src/lib/model.ts";
+test("Quick Apps preserves pins separately from games, including older libraries", () => {
+  const legacy = structuredClone(defaults);
+  delete legacy.quickApps;
+  assert.deepEqual(schema.parse(legacy).quickApps, []);
+  const quickApps = [
+    { name: "Tools", kind: "exe", target: "D:\\My Apps\\Tools.EXE" },
+    { name: "Editor", kind: "lnk", target: "C:\\Desktop\\Editor.lnk" },
+    { name: "Photos", kind: "app", target: "Demo.Photos!App" },
+  ];
+  for (const item of quickApps) assert.equal(appKind(item.target), item.kind);
+  const saved = schema.parse({ ...legacy, quickApps });
+  assert.deepEqual(saved.quickApps, quickApps);
+  assert.deepEqual(saved.games, []);
+  const invalid = [
+    { ...quickApps[0], target: "d:/my apps/tools.exe" },
+    { ...quickApps[2], target: "https://example.com" },
+    { ...quickApps[2], target: "a".repeat(257) },
+    { ...quickApps[1], target: "\\\\computer\\shared\\photo.lnk" },
+    { ...quickApps[1], kind: "exe" },
+    { ...quickApps[1], target: "C:\\Demo.cmd" },
+  ];
+  for (const item of invalid)
+    assert.throws(() =>
+      schema.parse({ ...legacy, quickApps: [...quickApps, item] }),
+    );
+});
+
+test("Ambient Mode is opt-in and keeps only supported styles, delays and brightness", () => {
+  const read = (ambient) =>
+    schema.parse({
+      ...defaults,
+      prefs: { ...defaults.prefs, ambient },
+    }).prefs.ambient;
+  assert.equal(read(undefined), undefined);
+  assert.deepEqual(read({}), ambientDefaults);
+  assert.equal(ambientDefaults.enabled, false);
+  assert.equal(ambientDefaults.seconds, 120);
+  assert.equal(read({ style: "Music" }).returnAnimation, "Fade");
+  for (const name of returnAnimations)
+    assert.equal(read({ returnAnimation: name }).returnAnimation, name);
+  for (const style of ambientStyles) {
+    for (const seconds of ambientDelays) {
+      const options = {
+        ...ambientDefaults,
+        enabled: true,
+        style,
+        seconds,
+        music: false,
+        weather: true,
+      };
+      assert.deepEqual(read(options), options);
+    }
+  }
+  for (const invalid of [
+    { seconds: 0 },
+    { brightness: 101 },
+    { style: "unknown" },
+    { returnAnimation: "unknown" },
+  ])
+    assert.throws(() => read(invalid));
+});
 test("startup preferences preserve older libraries and reject unknown pages", () => {
   const old = structuredClone(defaults);
   delete old.prefs.startPage;

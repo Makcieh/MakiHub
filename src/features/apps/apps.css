@@ -1,0 +1,175 @@
+.app {
+  --apps-left: 118px;
+}
+@media (max-width: 1080px) {
+  .app {
+    --apps-left: 100px;
+  }
+}
+.app[data-compact-nav="true"] {
+  --apps-left: 90px;
+}
+
+dialog.quick-apps {
+  margin: auto auto var(--bottom) var(--apps-left);
+  width: min(426px, 70vw);
+  height: min(560px, calc(100% - 2 * var(--bottom)));
+  max-height: calc(100% - 2 * var(--bottom));
+  border-radius: 22px;
+  background:
+    linear-gradient(155deg, var(--tint), transparent 32%), var(--card);
+}
+.quick-apps::backdrop {
+  background: #03040a52;
+  backdrop-filter: none;
+}
+dialog.quick-apps .dialog-body {
+  padding: 16px 18px 12px;
+  gap: 12px;
+  height: 100%;
+}
+.quick-apps h2 {
+  padding-left: 3px;
+}
+.quick-apps .app-tools {
+  gap: 8px;
+}
+.app-tools .search-box {
+  min-width: 0;
+  padding-right: 6px;
+}
+.app-tools .icon {
+  width: 28px;
+  height: 28px;
+}
+.app-tools .secondary {
+  height: 42px;
+  padding: 0 12px;
+}
+.quick-apps p {
+  font-size: 13px;
+}
+.app-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 0 0 4px;
+  margin-bottom: 4px;
+}
+.app-group > svg {
+  color: var(--accent);
+}
+.app-group small {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.app-group .icon {
+  margin-left: auto;
+  height: 28px;
+}
+.app-pins {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-height: 150px;
+  overflow: auto;
+  gap: 3px;
+  padding: 2px;
+}
+.app-catalog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.quick-apps section + .app-catalog {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.app-results {
+  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-results p {
+  padding: 26px 8px;
+  text-align: center;
+  color: var(--muted);
+}
+.app-entry {
+  flex: none;
+  display: flex;
+  align-items: center;
+  position: relative;
+  border-radius: 12px;
+}
+.app-entry:hover,
+.app-entry:focus-within,
+.app-entry:has([data-first]) {
+  background: var(--tint);
+}
+.app-launch {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  text-align: left;
+  height: 46px;
+  padding: 0 9px;
+  border-radius: inherit;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+}
+.app-entry button:focus-visible {
+  outline-offset: -2px;
+}
+.app-entry .app-pin {
+  margin-right: 4px;
+}
+.app-entry .app-pin:hover {
+  color: var(--accent);
+}
+.app-pins .app-launch {
+  flex-direction: column;
+  justify-content: center;
+  font-size: 11px;
+  height: 71px;
+  gap: 7px;
+  padding: 0 3px;
+}
+.app-pins .app-glyph {
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+}
+.app-pins .truncate {
+  max-width: 100%;
+}
+.app-pins .app-pin {
+  opacity: 0;
+  position: absolute;
+  margin: 0;
+  right: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+  background: var(--sub);
+  box-shadow: 0 2px 5px #0002;
+}
+.app-pins .app-entry:is(:hover, :focus-within) .app-pin {
+  opacity: 1;
+}
+@media (hover: none) {
+  .app-pins .app-pin {
+    opacity: 1;
+  }
+}
+@media (max-height: 720px) {
+  .app-pins {
+    max-height: 76px;
+  }
+}

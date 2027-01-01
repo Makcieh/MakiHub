@@ -300,7 +300,11 @@ export function TrackRows({
   );
 }
 // Keep the host node mounted across navigation. The API owns its iframe.
-export function Music() {
+export function Music({
+  suspendVisualizer = false,
+}: {
+  suspendVisualizer?: boolean;
+}) {
   const d = useHub((s) => s.data);
   const { queue, index, liked, playlists, localTracks = [] } = d;
   const [search, set] = useState("");
@@ -420,6 +424,7 @@ export function Music() {
                 }
               />
               {visible &&
+                !suspendVisualizer &&
                 track &&
                 localSong(track.video) &&
                 skin === "Classic" && <Spectrum track={track} />}

@@ -296,7 +296,7 @@ summary {
   color: var(--accent);
   background: var(--tint);
 }
-.rail button:last-child {
+.rail .rail-apps {
   margin-top: auto;
 }
 main {

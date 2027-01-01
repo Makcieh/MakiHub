@@ -1,0 +1,97 @@
+.home-actions {
+  display: grid;
+  gap: 7px;
+  flex: none;
+}
+.home-actions > .row {
+  justify-content: flex-end;
+}
+.home-actions:has(.home-pins) {
+  min-width: min(46cqw, 540px);
+}
+@container (min-width: 921px) {
+  .home-actions:has(.home-pins) .quick {
+    flex-grow: 1;
+  }
+}
+.app .welcome:has(.home-pins) {
+  margin-bottom: clamp(12px, 2vh, 22px);
+}
+.home-pins {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  contain: inline-size;
+  background: color-mix(in srgb, var(--card) var(--glass), transparent);
+  border: 1px solid var(--line);
+  padding-inline: 3px;
+  border-radius: 14px;
+}
+.pin-label.row {
+  flex: none;
+  height: 32px;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 540;
+  padding: 0 10px;
+  border-radius: 10px;
+}
+.pin-label svg {
+  color: var(--accent);
+}
+.pin-label:hover {
+  color: var(--text);
+  background: var(--sub);
+}
+.pin-slots {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1;
+  min-width: 0;
+}
+.pin-slots button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 38px;
+  border-radius: 10px;
+  flex: none;
+  outline-offset: -2px;
+}
+.home-app .app-glyph {
+  width: 26px;
+  height: 26px;
+}
+.home-app:hover,
+.home-app:focus-visible {
+  background: var(--tint);
+}
+@container (max-width: 920px) {
+  .home-actions:has(.home-pins) {
+    min-width: min(47cqw, 328px);
+  }
+  .home-actions:has(.home-pins) .dashboard-tools,
+  .home-actions:has(.home-pins) .dashboard-tools select {
+    flex: 1;
+    max-width: none;
+  }
+  .pin-label.row {
+    padding: 0 6px;
+    gap: 5px;
+  }
+  .pin-slots button {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-app .app-glyph {
+    transition: transform 0.15s ease-out;
+  }
+  .app:not([data-quiet="true"]) .home-app:hover .app-glyph {
+    transform: translateY(-1px) scale(1.09);
+  }
+}

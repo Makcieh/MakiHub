@@ -3,6 +3,7 @@ import { Check, ImagePlus, Palette, RotateCcw, Trash2 } from "lucide-react";
 import { Field, Icon } from "../../components/ui";
 import { accents, defaults, themes } from "../../lib/model";
 import { prefs, useHub } from "../../stores/hub";
+import { AmbientSettings } from "../ambient/AmbientSettings";
 import "./appearance.css";
 
 const colors = {
@@ -225,6 +226,7 @@ export function Appearance() {
           </>
         )}
       </div>
+      <AmbientSettings />
     </section>
   );
 }

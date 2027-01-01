@@ -6,17 +6,45 @@
 
 **A Windows dashboard that changes with your day.**
 
-Launch a game, queue a playlist, or pick up a project where you left off.
+Open your favorite apps, launch a game, queue a playlist or pick up a project where you left off.
 
 [![Windows x64](https://img.shields.io/badge/Windows-x64-77B9FF?style=flat-square)](https://github.com/Makcieh/MakiHub/releases)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-62D6AE?style=flat-square)](https://tauri.app/)
 [![MIT](https://img.shields.io/badge/license-MIT-A58AFF?style=flat-square)](LICENSE)
 
-[**Windows releases**](https://github.com/Makcieh/MakiHub/releases) · [User guide](docs/guide.md) · [What's new](CHANGELOG.md) · [Build from source](#build-from-source)
+[**Windows releases**](https://github.com/Makcieh/MakiHub/releases) · [Get started](#get-started) · [User guide](docs/guide.md) · [Release notes](CHANGELOG.md) · [Build from source](#build-from-source)
 
 </div>
 
-![MakiHub Home with next task, daily progress, game launcher and music player](docs/images/dashboard.png)
+![MakiHub Home with five pinned apps under Search, weekly progress, a game launcher and the vinyl music player](docs/images/dashboard.png)
+
+## On the main branch
+
+**Quick Apps, Home pins and Ambient Mode are unreleased.** [Build from source](#build-from-source) to try them. The screenshots use a sample library and example app icons.
+
+### Pin an app to Home
+
+1. Open **Apps** above Settings in the sidebar or press **Ctrl + 7**.
+2. Find an app from your Windows Start menu and click its pin. For a local `.exe` or `.lnk` shortcut, select **Browse**.
+3. On **Home**, click the app's icon under Search to launch it. Use the arrows to see more pins or select **Pinned** to manage them.
+
+[Quick Apps](docs/guide.md#quick-apps) reads the Start menu the first time you open it. Home uses your saved pins, so it can show them without scanning again.
+
+### Let your wallpaper take over
+
+Press **Ctrl + Shift + A** to enter [Ambient Mode](docs/guide.md#ambient-mode). Keep just the wallpaper, or show the clock, weather, current song or next task. Music and focus timers keep running. Click anywhere or press a key to return to the same page.
+
+In **Settings → Appearance → Ambient Mode**, choose an idle delay and preview how the dashboard returns. Try **Cascade** to bring the panels back one at a time, or **None** for an instant return. Reduced motion takes priority.
+
+<details>
+<summary><b>Preview Quick Apps and the return animation picker</b></summary>
+
+<p align="center">
+  <img src="docs/images/quick-apps.png" width="44%" alt="Quick Apps showing pinned shortcuts and pin buttons beside installed apps">
+  <img src="docs/images/return-animation.png" width="50%" alt="Return animation picker with Cascade selected and a Replay button">
+</p>
+
+</details>
 
 ## New in 1.1 · Public beta
 
@@ -59,7 +87,7 @@ MakiHub runs on **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runti
 
 | Area | What you can do |
 | --- | --- |
-| **Home** | Rearrange widgets, pin shortcuts and choose a theme, wallpaper, slideshow or muted video. |
+| **Home** | Launch pinned apps, check weekly progress, rearrange widgets and choose a theme, wallpaper, slideshow or muted video. |
 | **Games** | Scan Steam, Epic and supported Windows launchers. Add an EXE or shortcut, organize collections, track sessions and send a normal close request to a recognized game. |
 | **Music** | Search YouTube by song or artist, import local audio, load your own LRC files, paste YouTube links, customize playlists and use the floating player. |
 | **Projects** | Open a site, repository, Explorer or VS Code. Keep notes, tasks, uptime samples and deployment history together. |
@@ -77,14 +105,17 @@ MakiHub runs on **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runti
 
 | Shortcut | Action |
 | --- | --- |
-| `Ctrl + K` | Search |
+| `Ctrl + K` | Search pinned apps, games, projects, tasks and music |
+| `Ctrl + J` / `Ctrl + I` | Add a task / open the focus timer |
 | `Ctrl + 1 / 2 / 3` | Home / Games / Music |
 | `Ctrl + 4 / 5 / 6` | Projects / Settings / Tasks |
+| `Ctrl + 7` | Open Quick Apps. Type a name, choose a match with ↑ or ↓ and press Enter. |
+| `Ctrl + Shift + A` | Show Ambient Mode |
 | `Ctrl + Alt + Space` | Play or pause with global shortcuts enabled |
 | `Ctrl + Alt + ← / →` | Previous or next track with global shortcuts enabled |
-| `Esc` | Leave the floating player |
+| `Esc` | Close Quick Apps, dismiss Ambient Mode or leave the floating player |
 
-Screenshots use example data. New profiles start with an empty library and scan the current PC.
+Change the search, task and focus shortcuts under **Settings → Daily dashboard**.
 
 </details>
 
@@ -101,6 +132,7 @@ Your library lives in `%APPDATA%\dev.maki.hub`. Export it through **Settings →
 
 | If you see… | Try this |
 | --- | --- |
+| A missing app | Open **Apps** and select **Refresh apps**. If a pinned program moved, unpin it and use **Browse** to select the new file. |
 | A missing game | Connect its drive, select **Rescan games**, then use **Add game** for unsupported launchers. |
 | A missing cover | Edit the game, clear its custom cover and browse to its EXE or shortcut. |
 | No window after launch | Click the tray icon. To exit completely, right-click it and choose **Quit MakiHub**. |
@@ -122,7 +154,7 @@ npm run tauri dev
 | --- | --- |
 | `npm test` | Run the TypeScript logic tests |
 | `npm run build` | Type-check and build the React frontend |
-| `npm run test:ui` | Exercise first-run setup and update checks in isolated Edge profiles after a frontend build |
+| `npm run test:ui` | After a frontend build, test setup, the dashboard, music, tasks, Ambient Mode and simulated app launches in isolated Edge profiles |
 | `npm run release` | Build the Windows app, installer, portable ZIP and checksums |
 | `cargo test --locked --release --manifest-path src-tauri/Cargo.toml` | Run native tests after building the frontend |
 

@@ -77,12 +77,27 @@ function tint(img: HTMLImageElement) {
     ")"
   );
 }
-export function Backdrop({ tone }: { tone?: number }) {
+export function Backdrop({
+  tone,
+  ambient,
+  hidden,
+}: {
+  tone?: number;
+  ambient: boolean;
+  hidden: boolean;
+}) {
   const song = useHub((s) => s.data.queue[s.data.index]);
   const p = useHub((s) => s.data.prefs);
   const [index, advance] = useState(0),
     [url, setUrl] = useState("");
   const art = useRef<HTMLImageElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    if (hidden) el.pause();
+    else void el.play().catch(() => {});
+  }, [hidden, url]);
   const [revision, reload] = useState(0);
   useEffect(() => {
     const refresh = () => reload((n) => n + 1);
@@ -112,14 +127,15 @@ export function Backdrop({ tone }: { tone?: number }) {
       setUrl("");
     };
   }, [p.video, revision, tone]);
+  const rotate = ambient ? p.ambient?.rotate !== false : !p.dynamicTheme;
   useEffect(() => {
-    if (!p.slides?.length || p.video || p.dynamicTheme) return;
+    if (!p.slides?.length || p.video || !rotate || hidden) return;
     const id = setInterval(
       () => advance((i) => i + 1),
       (p.slideMinutes ?? 5) * 60000,
     );
     return () => clearInterval(id);
-  }, [p.slides, p.slideMinutes, p.video, p.dynamicTheme]);
+  }, [p.slides, p.slideMinutes, p.video, rotate, hidden]);
   const src =
     tone !== undefined && p.dynamicTheme === "Music" && song
       ? thumbnail(song)
@@ -150,9 +166,9 @@ export function Backdrop({ tone }: { tone?: number }) {
   if (p.video && url)
     return (
       <video
+        ref={video}
         className="wallpaper"
         style={style}
-        autoPlay
         loop
         playsInline
         muted
@@ -471,7 +487,7 @@ export function Studio() {
               : "Change palette at 6 AM, noon, 6 PM and 9 PM. Add slideshow photos in night, morning, afternoon and evening order."}
           </small>
         )}
-        <div className="studio-group">
+        <div className="studio-group" id="moving-backgrounds">
           <h3>Moving backgrounds</h3>
           <div className="row flex-wrap">
             <Upload

@@ -4,13 +4,22 @@ import {
   Gamepad2,
   PanelsTopLeft,
   CalendarCheck2,
+  LayoutGrid,
   Settings,
   Minus,
   Square,
   X,
   PanelBottomClose,
 } from "lucide-react";
-import { data, go, useHub, flush, type Page, notify } from "../stores/hub";
+import {
+  data,
+  go,
+  modal,
+  useHub,
+  flush,
+  type Page,
+  notify,
+} from "../stores/hub";
 import { desktop, win } from "../lib/desktop";
 import { Icon } from "./ui";
 import { BellButton } from "../features/home/Brief";
@@ -22,15 +31,12 @@ const nav = [
   ["Music", Music2, 3],
   ["Projects", PanelsTopLeft, 4],
   ["Tasks", CalendarCheck2, 6],
-  ["Settings", Settings, 5],
 ] as const;
 export function Sidebar({ page }: { page: Page }) {
   const order = useHub((s) => s.data.prefs.sidebar);
+  const appsOpen = useHub((s) => s.modal?.kind === "apps");
   const items = order
-    ? [...nav].sort(
-        ([a], [b]) =>
-          [...order, "Settings"].indexOf(a) - [...order, "Settings"].indexOf(b),
-      )
+    ? [...nav].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
     : nav;
   return (
     <nav className="card rail">
@@ -47,6 +53,28 @@ export function Sidebar({ page }: { page: Page }) {
           {name}
         </button>
       ))}
+      <button
+        className={"rail-apps" + (appsOpen ? " active" : "")}
+        title="Quick Apps (Ctrl+7)"
+        aria-label="Quick Apps"
+        aria-haspopup="dialog"
+        aria-expanded={appsOpen}
+        aria-keyshortcuts="Control+7"
+        onClick={() => modal({ kind: "apps" })}
+      >
+        <LayoutGrid size={21} />
+        Apps
+      </button>
+      <button
+        aria-label="Settings"
+        title="Settings (Ctrl+5)"
+        className={page === "Settings" ? "active" : ""}
+        aria-current={page === "Settings" ? "page" : undefined}
+        onClick={() => go("Settings")}
+      >
+        <Settings size={21} />
+        Settings
+      </button>
     </nav>
   );
 }

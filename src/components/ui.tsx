@@ -28,11 +28,13 @@ export function Dialog({
   title,
   children,
   wide = false,
+  className,
   onDismiss = () => modal(null),
 }: {
   title: string;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
   onDismiss?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -44,7 +46,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={wide ? "wide" : ""}
+      className={wide ? "wide" : className}
       aria-label={title}
       onCancel={onDismiss}
       onClick={(e) => {

@@ -119,7 +119,7 @@ function start() {
       .catch(notify);
   go("Home");
 }
-function useTick() {
+export function useTick() {
   const end = useFocus((s) => s.end);
   const [, tick] = useState(0);
   useEffect(() => {

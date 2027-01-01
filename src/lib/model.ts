@@ -190,9 +190,66 @@ const playlist = z.object({
 });
 const unique = <T extends { id: string }>(items: T[]) =>
   new Set(items.map((t) => t.id)).size === items.length;
+export const ambientStyles = [
+  "Pure",
+  "Minimal",
+  "Music",
+  "Productivity",
+  "Cinematic",
+] as const;
+export const ambientDelays = [30, 60, 120, 300, 600, 900] as const;
+export const returnAnimations = [
+  "Fade",
+  "Slide up",
+  "Zoom",
+  "Edges",
+  "Cascade",
+  "Wipe",
+  "Bounce",
+  "None",
+] as const;
+const ambientSchema = z.object({
+  enabled: z.boolean().default(false),
+  seconds: z.literal(ambientDelays).default(120),
+  style: z.enum(ambientStyles).default("Minimal"),
+  returnAnimation: z.enum(returnAnimations).default("Fade"),
+  brightness: z.number().int().min(20).max(100).default(100),
+  rotate: z.boolean().default(true),
+  clock: z.boolean().optional(),
+  music: z.boolean().optional(),
+  weather: z.boolean().optional(),
+});
+export const ambientDefaults = ambientSchema.parse({});
+export type AmbientPreferences = z.infer<typeof ambientSchema>;
+
+export function appKind(target: string) {
+  if (!target || /[\x00-\x1f\x7f-\x9f]/.test(target)) return;
+  if (/^[a-z]:[\\/][^:"<>|?*]+$/i.test(target)) {
+    if (/\.exe$/i.test(target)) return "exe";
+    if (/\.lnk$/i.test(target)) return "lnk";
+  } else if (
+    !/["/,:\\]/.test(target) &&
+    new TextEncoder().encode(target).length <= 256
+  ) {
+    return "app";
+  }
+}
+export const quickApp = z
+  .object({
+    name: z.string().trim().min(1),
+    target: z.string().trim().min(1),
+    kind: z.enum(["app", "exe", "lnk"]),
+  })
+  .refine((item) => appKind(item.target) === item.kind);
+export type QuickApp = z.infer<typeof quickApp>;
+
 export const schema = z
   .object({
     version: z.literal(1),
+    quickApps: z
+      .array(quickApp)
+      .refine((apps) => new Set(apps.map(launchKey)).size === apps.length)
+      .default([]),
     games: z.array(game).refine(unique),
     projects: z.array(projectSchema).refine(unique),
     tasks: z.array(taskSchema).refine(unique).default([]),
@@ -276,6 +333,7 @@ export const schema = z
       light: z.boolean(),
       theme: z.enum(themes).optional(),
       wallpaper: imageData.optional(),
+      ambient: ambientSchema.optional(),
       slides: z.array(imageData).max(12).optional(),
       slideMinutes: z.number().min(1).max(60).optional(),
       video: z.boolean().optional(),
@@ -330,6 +388,7 @@ export type Track = z.infer<typeof track>;
 export type Playlist = z.infer<typeof playlist>;
 export const defaults: Data = {
   version: 1,
+  quickApps: [],
   games: [],
   projects: [],
   tasks: [],
@@ -362,7 +421,7 @@ export const detectedGame = game
   .extend({ source: id, art: z.string(), icon: z.string().optional() });
 export type DetectedGame = z.infer<typeof detectedGame>;
 
-function launchKey(item: Pick<Game, "target" | "kind">) {
+export function launchKey(item: { target: string; kind: string }) {
   const target = item.target.trim().replaceAll("\\", "/").toLowerCase();
   return (
     item.kind +

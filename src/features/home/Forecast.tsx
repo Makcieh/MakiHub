@@ -45,7 +45,13 @@ function condition(code: number) {
             ? "Snow"
             : "Rain";
 }
-export function Forecast({ place }: { place: Place }) {
+export function Forecast({
+  place,
+  compact = false,
+}: {
+  place: Place;
+  compact?: boolean;
+}) {
   const key = place.lat + "," + place.lon;
   const [saved, set] = useState<Record | undefined>(() => read(key)),
     [offline, fail] = useState(false);
@@ -98,10 +104,23 @@ export function Forecast({ place }: { place: Place }) {
       window.removeEventListener("online", refresh);
     };
   }, [key, place.lat, place.lon]);
+  if (!saved && compact) return null;
   if (!saved)
     return <span>{offline ? "Weather unavailable" : "Loading weather…"}</span>;
   const { current, daily } = saved.report;
   const temp = (n: number | null) => (n == null ? "–" : Math.round(n) + "°");
+  if (compact)
+    return (
+      <div className="ambient-weather">
+        <span>
+          {temp(current.temperature_2m)}C · {condition(current.weather_code)}
+        </span>
+        <span>
+          {place.name}
+          {offline && " · Offline"}
+        </span>
+      </div>
+    );
   return (
     <>
       <span>

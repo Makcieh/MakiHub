@@ -139,16 +139,65 @@ pub struct StartApp {
     #[serde(rename = "AppID")]
     app_id: String,
 }
+
+// Get-StartApps sometimes prefixes an executable with a known folder GUID
+// instead of a drive letter. Resolve it on this PC before showing the entry.
+fn known_executable(id: &str) -> Option<String> {
+    use windows::{
+        core::HSTRING,
+        Win32::{
+            System::Com::{CLSIDFromString, CoTaskMemFree},
+            UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT},
+        },
+    };
+    let (folder, suffix) = id.split_once('\\')?;
+    let relative = Path::new(suffix);
+    if folder.len() != 38
+        || !folder.starts_with('{')
+        || !folder.ends_with('}')
+        || suffix.contains([':', '\0'])
+        || !relative
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
+        || !relative.extension()?.eq_ignore_ascii_case("exe")
+    {
+        return None;
+    }
+    let root = unsafe {
+        let guid = CLSIDFromString(&HSTRING::from(folder)).ok()?;
+        let path = SHGetKnownFolderPath(&guid, KF_FLAG_DEFAULT, None).ok()?;
+        let value = path.to_string();
+        CoTaskMemFree(Some(path.0.cast()));
+        PathBuf::from(value.ok()?)
+    };
+    let path = root.join(relative);
+    path.is_file().then(|| path.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 pub async fn scan_windows_apps() -> Result<Vec<StartApp>, String> {
-    tauri::async_runtime::spawn_blocking(||{
- let output=Command::new(windows().join("System32\\WindowsPowerShell\\v1.0\\powershell.exe"))
- .creation_flags(0x08000000)
- .args(["-NoProfile","-NonInteractive","-Command",r#"$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); ConvertTo-Json -InputObject @(Get-StartApps | Where-Object { $_.Name -and $_.AppID } | Sort-Object Name) -Compress"#])
- .output().map_err(|e|e.to_string())?;
- if !output.status.success(){return Err("Get-StartApps failed. Enter an App ID manually.".into())}
- serde_json::from_slice(&output.stdout).map_err(|e|format!("Cannot read installed apps: {e}"))
- }).await.map_err(|e|e.to_string())?
+    tauri::async_runtime::spawn_blocking(|| {
+        const START_APPS: &str = r#"$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); ConvertTo-Json -InputObject @(Get-StartApps | Where-Object { $_.Name -and $_.AppID } | Sort-Object Name) -Compress"#;
+
+        let output = Command::new(windows().join("System32\\WindowsPowerShell\\v1.0\\powershell.exe"))
+            .creation_flags(0x08000000)
+            .args(["-NoProfile", "-NonInteractive", "-Command", START_APPS])
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err("Could not read the Start menu. Try browsing for a file.".into());
+        }
+        let mut apps: Vec<StartApp> = serde_json::from_slice(&output.stdout)
+            .map_err(|e| format!("Cannot read installed apps: {e}"))?;
+        for item in &mut apps {
+            if let Some(path) = known_executable(&item.app_id) {
+                item.app_id = path;
+            }
+        }
+        Ok(apps)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[derive(Deserialize, serde::Serialize)]
@@ -190,7 +239,10 @@ fn discover_installed() -> Result<Vec<DetectedGame>, String> {
     // Keep cover data out of backups and bound memory use on large installations.
     let mut remaining: u64 = 24 * 1024 * 1024;
     for game in &mut games {
-        for (field, max) in [(&mut game.icon, 32 * 1024), (&mut game.art, 2 * 1024 * 1024)] {
+        for (field, max) in [
+            (&mut game.icon, 32 * 1024),
+            (&mut game.art, 2 * 1024 * 1024),
+        ] {
             let file = std::mem::take(field);
             if file.is_empty() {
                 continue;
@@ -219,6 +271,21 @@ pub async fn scan_installed_games(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn resolves_start_menu_executables_only_inside_their_folder() {
+        let windows = "{F38BF404-1D43-42F2-9305-67DE0B28FC23}";
+        let file = known_executable(&format!(r"{windows}\explorer.exe")).unwrap();
+        assert!(Path::new(&file).is_absolute() && Path::new(&file).is_file());
+        for tail in [
+            r"..\explorer.exe",
+            r"\explorer.exe",
+            r"C:\explorer.exe",
+            "setup.cmd",
+        ] {
+            assert!(known_executable(&format!(r"{windows}\{tail}")).is_none());
+        }
+        assert!(known_executable("Sample.Package!App").is_none());
+    }
     #[test]
     fn quoted_instance() {
         assert_eq!(

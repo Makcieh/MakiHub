@@ -26,6 +26,7 @@ import { Brief } from "./Brief";
 import { HomePlayer } from "./HomePlayer";
 import { play } from "../../stores/player";
 import { Landscape } from "./Landscape";
+import { PinnedApps } from "./PinnedApps";
 export function Home() {
   const games = useGames();
   const mode = useContext(ModeContext);
@@ -84,16 +85,21 @@ export function Home() {
             {prefs.name.trim() && ", " + prefs.name.trim()}
           </h1>
         </div>
-        <DashboardTools />
-        <button
-          className="search-box row quick"
-          aria-label="Search anything"
-          onClick={() => modal({ kind: "palette" })}
-        >
-          <Search size={17} />
-          <span className="flex-1 text-left">Search anything</span>
-          <kbd>Ctrl {(prefs.keys?.search ?? "k").toUpperCase()}</kbd>
-        </button>
+        <div className="home-actions">
+          <div className="row">
+            <DashboardTools />
+            <button
+              className="search-box row quick"
+              aria-label="Search anything"
+              onClick={() => modal({ kind: "palette" })}
+            >
+              <Search size={17} />
+              <span className="flex-1 text-left">Search anything</span>
+              <kbd>Ctrl {(prefs.keys?.search ?? "k").toUpperCase()}</kbd>
+            </button>
+          </div>
+          <PinnedApps />
+        </div>
       </div>
       <Brief date={date} />
       {!prefs.hideBrief && mode !== "Focus" && <Week date={date} />}
