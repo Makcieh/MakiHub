@@ -9,7 +9,7 @@ use windows::{
         Storage::FileSystem::GetDriveTypeW,
         System::{Com::*, Environment::ExpandEnvironmentStringsW},
         UI::{
-            Shell::{Common::COMDLG_FILTERSPEC, *},
+            Shell::{Common::COMDLG_FILTERSPEC, PropertiesSystem::PSGetPropertyKeyFromName, *},
             WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO},
         },
     },
@@ -197,10 +197,67 @@ fn shortcut(path: &str) -> Option<String> {
         resource(&target, 0).or_else(|| shell(&target))
     }
 }
+fn shell_string(item: &IShellItem2, name: PCWSTR) -> Option<String> {
+    unsafe {
+        let mut key = Default::default();
+        PSGetPropertyKeyFromName(name, &mut key).ok()?;
+        let value = item.GetString(&key).ok()?;
+        let text = value.to_string();
+        CoTaskMemFree(Some(value.0.cast()));
+        text.ok()
+    }
+}
+
+// Packaged apps can supply a transparent taskbar logo alongside their Start
+// tile. The shell's default image can bake the tile color and padding into it.
+fn unplated_logo(root: &str, logo: &str) -> Option<String> {
+    let path = Path::new(logo);
+    if logo.contains([':', '\0'])
+        || !path
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+        || !path.extension()?.to_str()?.eq_ignore_ascii_case("png")
+    {
+        return None;
+    }
+    let folder = Path::new(root).join(path.parent()?);
+    let stem = path.file_stem()?.to_str()?;
+    // 96 px covers the 40 px Home pins at up to 240% display scaling.
+    for size in [96, 256, 64, 48, 44] {
+        for suffix in [
+            format!("altform-unplated_targetsize-{size}"),
+            format!("targetsize-{size}_altform-unplated"),
+        ] {
+            let file = folder.join(format!("{stem}.{suffix}.png"));
+            let file = file.to_str()?;
+            if local(file, &["png"]) {
+                if let Some(bytes) = crate::artwork::read_local(file, 512 * 1024) {
+                    if let Some(("png", img)) = crate::artwork::image(&bytes) {
+                        return Some(encode(img, "png"));
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn package_icon(factory: &IShellItemImageFactory) -> Option<String> {
+    let item: IShellItem2 = factory.cast().ok()?;
+    let root = shell_string(&item, w!("System.AppUserModel.PackageInstallPath"))?;
+    let logo = shell_string(&item, w!("System.Tile.SmallLogoPath"))?;
+    unplated_logo(&root, &logo)
+}
+
 fn shell(item: &str) -> Option<String> {
     unsafe {
         let factory: IShellItemImageFactory =
             SHCreateItemFromParsingName(&HSTRING::from(item), None).ok()?;
+        if item.starts_with(r"shell:AppsFolder\") && item.contains('!') {
+            if let Some(icon) = package_icon(&factory) {
+                return Some(icon);
+            }
+        }
         let image = factory
             .GetImage(SIZE { cx: 256, cy: 256 }, SIIGBF_ICONONLY)
             .ok()?;
@@ -259,6 +316,45 @@ pub fn pick(owner: isize) -> windows::core::Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selects_an_unplated_logo_and_ignores_tile_and_invalid_paths() {
+        let root = std::env::temp_dir().join(format!("maki-logo-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let dir = root.to_str().unwrap();
+        let image = include_bytes!("../icons/icon.png");
+        let expected = encode(image, "png");
+        let tile = root.join("Logo.targetsize-96.png");
+        std::fs::write(&tile, image).unwrap();
+        assert_eq!(unplated_logo(dir, "Logo.png"), None);
+        for file in [
+            "Logo.altform-unplated_targetsize-96.png",
+            "Logo.targetsize-256_altform-unplated.png",
+        ] {
+            let path = root.join(file);
+            std::fs::write(&path, image).unwrap();
+            assert_eq!(unplated_logo(dir, "Logo.png").as_ref(), Some(&expected));
+            assert_eq!(unplated_logo(dir, r"images\..\Logo.png"), None);
+            assert_eq!(
+                unplated_logo(dir, root.join("Logo.png").to_str().unwrap()),
+                None
+            );
+            assert_eq!(unplated_logo(dir, "Logo.exe"), None);
+            std::fs::remove_file(path).unwrap();
+        }
+        std::fs::remove_file(tile).unwrap();
+        std::fs::remove_dir(root).unwrap();
+    }
+
+    #[test]
+    #[ignore = "Requires an installed Store app and its unplated icon path"]
+    fn installed_app_uses_its_transparent_logo() {
+        let target = std::env::var("MAKIHUB_TEST_APP_ID").unwrap();
+        let logo = std::env::var("MAKIHUB_TEST_APP_LOGO").unwrap();
+        let expected = encode(&std::fs::read(logo).unwrap(), "png");
+        assert!(extract("app", &target).as_ref() == Some(&expected));
+    }
+
     #[test]
     fn rejects_unsafe_targets() {
         for item in [

@@ -243,6 +243,27 @@ export const quickApp = z
   .refine((item) => appKind(item.target) === item.kind);
 export type QuickApp = z.infer<typeof quickApp>;
 
+const habit = z.object({
+  id,
+  name: id,
+  dates: z.array(z.iso.date()),
+  groupId: id.optional(),
+});
+export const habitGroup = z
+  .object({
+    id,
+    name: z.string().trim().min(1).max(40),
+    from: clockTime,
+    until: clockTime,
+    dates: z.array(z.iso.date()).optional(),
+  })
+  .refine(
+    ({ from, until }) =>
+      (!from && !until) || (!!from && !!until && from !== until),
+  );
+export type Habit = z.infer<typeof habit>;
+export type HabitGroup = z.infer<typeof habitGroup>;
+
 export const schema = z
   .object({
     version: z.literal(1),
@@ -266,9 +287,8 @@ export const schema = z
       )
       .optional(),
     listening: z.array(z.object({ track, at: z.number() })).optional(),
-    habits: z
-      .array(z.object({ id, name: id, dates: z.array(z.iso.date()) }))
-      .optional(),
+    habits: z.array(habit).optional(),
+    habitGroups: z.array(habitGroup).refine(unique).optional(),
     journal: z.string().optional(),
     archive: z.array(taskSchema).optional(),
     templates: z.array(taskSchema).optional(),

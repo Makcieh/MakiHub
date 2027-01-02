@@ -27,7 +27,8 @@ import {
 import { reminder, useGames } from "../../stores/hub";
 import { gamesForDay, dueOn } from "../../lib/plan";
 import { Capture, Upcoming, Week, Archive } from "./Planner";
-import { Board, Habits, prepareFocus } from "./Tools";
+import { Board, prepareFocus } from "./Tools";
+import { Habits, HabitActions } from "./Habits";
 import { Timer, Gamepad2, Play, CopyPlus } from "lucide-react";
 import { priorities } from "../../lib/model";
 import { taskSchema, type Task } from "../../lib/model";
@@ -503,7 +504,13 @@ export function Tasks() {
   }, []);
   const [selection, select] = useState<string | null>(null);
   const [all, showAll] = useState(false);
-  const [view, setView] = useState("Agenda");
+  const [view, setView] = useState<string>(() =>
+    location.hash === "#habits" ? "Habits" : "Agenda",
+  );
+  useEffect(() => {
+    if (location.hash === "#habits")
+      history.replaceState(null, "", location.pathname + location.search);
+  }, []);
   const [filter, filterBy] = useState("");
   const day = selection ?? today;
   const games = useGames();
@@ -531,25 +538,29 @@ export function Tasks() {
   return (
     <>
       <Heading title="Tasks">
-        <div className="row task-actions">
-          <select
-            aria-label="Filter tasks by project"
-            value={filter}
-            onChange={(e) => filterBy(e.target.value)}
-          >
-            <option value="">All projects & personal</option>
-            <option value="personal">Personal</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <button className="primary" onClick={open}>
-            <Plus />
-            New task
-          </button>
-        </div>
+        {view === "Habits" ? (
+          <HabitActions />
+        ) : (
+          <div className="row task-actions">
+            <select
+              aria-label="Filter tasks by project"
+              value={filter}
+              onChange={(e) => filterBy(e.target.value)}
+            >
+              <option value="">All projects & personal</option>
+              <option value="personal">Personal</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <button className="primary" onClick={open}>
+              <Plus />
+              New task
+            </button>
+          </div>
+        )}
       </Heading>
       <div className="row between plan-tabs flex-wrap">
         <div className="segmented">
@@ -570,11 +581,15 @@ export function Tasks() {
           Focus timer
         </button>
       </div>
-      {!all && <Conflict day={day} />}
-      <Capture
-        day={view === "Agenda" && !all ? day : today}
-        projectId={filter && filter !== "personal" ? filter : undefined}
-      />
+      {view !== "Habits" && (
+        <>
+          {!all && <Conflict day={day} />}
+          <Capture
+            day={view === "Agenda" && !all ? day : today}
+            projectId={filter && filter !== "personal" ? filter : undefined}
+          />
+        </>
+      )}
       {view === "Board" ? (
         <Board day={day} inline filter={filter} />
       ) : view === "Week" ? (
@@ -582,9 +597,7 @@ export function Tasks() {
       ) : view === "Upcoming" ? (
         <Upcoming tasks={filtered} />
       ) : view === "Habits" ? (
-        <div className="card sheet">
-          <Habits />
-        </div>
+        <Habits full />
       ) : view === "Archive" ? (
         <Archive />
       ) : (

@@ -177,8 +177,7 @@ select.fit,
 .studio-group,
 .workspace section,
 .workspace,
-.pomodoro,
-.habits {
+.pomodoro {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -269,14 +268,9 @@ select.fit,
   gap: 5px;
   font-variant-numeric: tabular-nums;
 }
-form.inline-form,
-.habits form {
+form.inline-form {
   flex-direction: row;
   gap: 8px;
-}
-.habit-line {
-  font-size: 13px;
-  gap: 5px;
 }
 .inset-panel {
   max-width: 1000px;

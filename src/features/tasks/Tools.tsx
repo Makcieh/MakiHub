@@ -1,91 +1,11 @@
 ﻿import { useState } from "react";
-import { Check, Circle, Trash2, Plus } from "lucide-react";
-import { Dialog, Icon } from "../../components/ui";
+import { Plus } from "lucide-react";
+import { Dialog } from "../../components/ui";
 import { data, modal, update, useHub } from "../../stores/hub";
 import { localDay } from "../../lib/plan";
-import { stage, moveTask, streak } from "../../lib/activity";
+import { stage, moveTask } from "../../lib/activity";
 import { agenda } from "../../lib/tasks";
 export { TimerStatus, Pomodoro, prepareFocus } from "./Focus";
-export function Habits() {
-  const habits = useHub((s) => s.data.habits) ?? [],
-    [name, set] = useState("");
-  const today = localDay();
-  return (
-    <div className="habits">
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (name.trim()) {
-            update({
-              habits: [
-                ...habits,
-                { id: crypto.randomUUID(), name: name.trim(), dates: [] },
-              ],
-            });
-            set("");
-          }
-        }}
-      >
-        <input
-          aria-label="New habit"
-          placeholder="New daily habit"
-          maxLength={80}
-          value={name}
-          onChange={(e) => set(e.target.value)}
-        />
-        <button className="secondary" aria-label="Add habit">
-          <Plus />
-        </button>
-      </form>
-      {habits.map((h) => {
-        const done = h.dates.includes(today);
-        return (
-          <div key={h.id} className="row habit-line">
-            <button
-              aria-pressed={done}
-              className="row flex-1 min-w-0"
-              onClick={() =>
-                update({
-                  habits: habits.map((v) =>
-                    v.id === h.id
-                      ? {
-                          ...h,
-                          dates: done
-                            ? h.dates.filter((d) => d !== today)
-                            : [...h.dates, today],
-                        }
-                      : v,
-                  ),
-                })
-              }
-            >
-              {done ? <Check className="on" size={16} /> : <Circle size={16} />}
-              <span className="truncate">{h.name}</span>
-            </button>
-            <small>{streak(h.dates, today)}d streak</small>
-            <Icon
-              label={"Remove " + h.name}
-              size={15}
-              icon={Trash2}
-              onClick={() =>
-                modal({
-                  kind: "confirm",
-                  title: "Remove habit?",
-                  text: "Remove " + h.name + " and its history?",
-                  label: "Remove",
-                  action: () =>
-                    update({ habits: habits.filter((v) => v.id !== h.id) }),
-                })
-              }
-            />
-          </div>
-        );
-      })}
-      {!habits.length && <p>Check in daily to build a streak.</p>}
-    </div>
-  );
-}
 
 export function Board({
   day,

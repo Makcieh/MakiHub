@@ -5,6 +5,7 @@ import { useHub, prefs, notify, modal, update, data } from "../../stores/hub";
 import { Switch, Field } from "../../components/ui";
 import { desktop, native } from "../../lib/desktop";
 import { schema } from "../../lib/model";
+import { importGroups } from "../../lib/habits";
 import { localSong } from "../../lib/sound";
 
 const shared = z.object({
@@ -14,6 +15,7 @@ const shared = z.object({
   liked: schema.shape.liked,
   playlists: schema.shape.playlists,
   habits: schema.shape.habits,
+  habitGroups: schema.shape.habitGroups,
 });
 export function Preferences() {
   const p = useHub((s) => s.data.prefs);
@@ -28,6 +30,7 @@ export function Preferences() {
           at: new Date().toISOString(),
           tasks: d.tasks,
           habits: d.habits ?? [],
+          habitGroups: d.habitGroups ?? [],
           liked: d.liked.filter((t) => !localSong(t.video)),
           playlists: d.playlists
             .map((l) => ({
@@ -78,7 +81,23 @@ export function Preferences() {
                       : undefined,
                   })),
               ),
-              habits: merge(d.habits ?? [], incoming.habits ?? []),
+              habits: merge(
+                d.habits ?? [],
+                (incoming.habits ?? []).map((h) =>
+                  incoming.habitGroups
+                    ? h
+                    : {
+                        ...h,
+                        groupId:
+                          h.groupId ??
+                          d.habits?.find((local) => local.id === h.id)?.groupId,
+                      },
+                ),
+              ),
+              habitGroups: merge(
+                d.habitGroups ?? [],
+                importGroups(incoming.habits, incoming.habitGroups),
+              ),
               liked: [
                 ...new Map(
                   [...d.liked, ...incoming.liked].map((t) => [t.video, t]),
@@ -199,9 +218,9 @@ export function Preferences() {
           </h2>
           <p>
             Save to your private synced folder, then merge on the other PC.
-            Includes task notes, habits, likes and online playlists. Files are
-            readable JSON. Audio files, launch targets and credentials stay
-            here.
+            Includes task notes, habits, time groups, likes and online
+            playlists. Files are readable JSON. Audio files, launch targets and
+            credentials stay here.
           </p>
           <div className="row flex-wrap">
             <button className="secondary" onClick={() => sync(true)}>

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **[Habits](docs/guide.md#daily-habits)** lets you name your own groups, set optional hours and check in once per group from Tasks or Home. Each group has a streak, and the weekly chart counts completed groups. Use `MakiHub.exe --habits` to open the tab directly.
+- **Habit history** carries over days when every habit in an older group was complete. Renaming a group or moving a habit preserves the group's check-ins. Shared copies include groups and their history.
+- **[Quick Apps](docs/guide.md#quick-apps)** and Home now prefer transparent logos supplied by Microsoft Store apps. This fixes the yellow tile and undersized Facebook logo on affected Windows installations.
+
 ## MakiHub 1.1.0 · Public Beta 1
 
 **Start with Home.** Select a task to focus, expand the overview for your last seven days, or open the bell to snooze a reminder. Adjust daily goals and shortcuts in Settings.

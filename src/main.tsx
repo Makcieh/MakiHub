@@ -38,7 +38,8 @@ import {
   type Page,
 } from "./stores/hub";
 import { activeMode } from "./lib/activity";
-import { Board, Pomodoro, Habits } from "./features/tasks/Tools";
+import { Board, Pomodoro } from "./features/tasks/Tools";
+import { Habits, HabitDialog, GroupDialog } from "./features/tasks/Habits";
 
 import {
   MusicKeys,
@@ -102,6 +103,10 @@ function Overlay() {
           <Pomodoro />
         </Dialog>
       );
+    case "habit":
+      return <HabitDialog id={m.id} />;
+    case "habitGroup":
+      return <GroupDialog id={m.id} />;
     case "habits":
       return (
         <Dialog title="Daily habits">
@@ -405,11 +410,13 @@ function App() {
 const root = createRoot(document.getElementById("root")!);
 hydrate()
   .then(() => {
+    const habits = location.hash === "#habits";
+    if (habits) go("Tasks");
     root.render(<App />);
     if (desktop)
-      void setHubVisible(!useHub.getState().data.prefs.startInTray).catch(
-        notify,
-      );
+      void setHubVisible(
+        habits || !useHub.getState().data.prefs.startInTray,
+      ).catch(notify);
   })
   .catch(() => {
     if (desktop) void setHubVisible(true).catch(notify);

@@ -1,0 +1,418 @@
+.habit-page,
+.habit-compact {
+  --fire: #ffae60;
+  container-type: inline-size;
+  min-width: 0;
+}
+.light :is(.habit-page, .habit-compact) {
+  --fire: #af480d;
+}
+.habit-page {
+  margin-top: 18px;
+}
+.habit-overview {
+  display: grid;
+  grid-template-columns: 1fr 1.16fr 1fr;
+  padding: 20px 24px;
+  align-items: center;
+  background:
+    linear-gradient(110deg, var(--tint), transparent 36%), var(--card);
+}
+.habit-overview > div {
+  min-width: 0;
+  gap: 15px;
+}
+.habit-overview > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(18px, 3cqw, 48px);
+}
+.habit-overview small {
+  display: block;
+  font-weight: 550;
+  font-size: 13px;
+}
+.habit-overview h2 {
+  font-size: clamp(19px, 2.2cqw, 26px);
+  letter-spacing: -0.04em;
+  margin-block: 2px;
+}
+.habit-ring,
+.habit-ring b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 62px;
+  aspect-ratio: 1;
+}
+.habit-ring b {
+  width: 52px;
+  background: var(--card);
+  font-size: 15px;
+}
+.best-run {
+  padding-right: 15px;
+}
+.best-run > svg,
+.habit-run[data-active="true"] svg {
+  color: var(--fire);
+  fill: color-mix(in srgb, var(--fire) 32%, transparent);
+}
+.best-run > svg {
+  filter: drop-shadow(0 2px 10px #ff832946);
+}
+.best-run h2 {
+  color: var(--fire);
+}
+.best-run span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.habit-bars {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 7px;
+}
+.habit-bars span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.habit-bars span:last-child {
+  color: var(--accent);
+  font-weight: 700;
+}
+.habit-bars i {
+  display: flex;
+  align-items: end;
+  height: 28px;
+  background: var(--sub);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.habit-bars i > i {
+  width: 100%;
+  background: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.habit-bars span:last-child i > i {
+  background: var(--accent);
+}
+
+.habit-page .habit-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-top: 18px;
+}
+.habit-page .habit-groups:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.habit-page .habit-groups:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.habit-page .habit-group:only-child .habit-check-row {
+  max-width: 380px;
+}
+.habit-group {
+  --tone: var(--accent);
+  min-width: 0;
+}
+.habit-group[data-tone="early"] {
+  --tone: #8dbdff;
+}
+.light .habit-group[data-tone="early"] {
+  --tone: #2d59a4;
+}
+.habit-group[data-tone="morning"] {
+  --tone: #ffb866;
+}
+.habit-group[data-tone="afternoon"] {
+  --tone: #6ad2de;
+}
+.habit-group[data-tone="evening"] {
+  --tone: #bba2ff;
+}
+.light .habit-group[data-tone="morning"] {
+  --tone: #a65900;
+}
+.light .habit-group[data-tone="afternoon"] {
+  --tone: #006f83;
+}
+.light .habit-group[data-tone="evening"] {
+  --tone: #7644b0;
+}
+.habit-group.card {
+  padding: 18px;
+  border-radius: 20px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tone) 8%, transparent),
+      transparent 55%
+    ),
+    var(--card);
+}
+.habit-group.card[data-current] {
+  border-color: color-mix(in srgb, var(--tone) 45%, var(--line));
+}
+.habit-group-head {
+  gap: 10px;
+}
+.habit-group-head .row {
+  gap: 7px;
+}
+.habit-group-head .icon {
+  width: 27px;
+}
+.habit-symbol,
+.habit-now {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  border-radius: 12px;
+  flex: none;
+}
+.habit-symbol {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.habit-now {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.habit-group-head small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.habit-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+.habit-start.card {
+  min-height: 300px;
+  justify-content: center;
+  padding: 32px;
+  background:
+    radial-gradient(ellipse at top, var(--tint), transparent 65%), var(--card);
+}
+.habit-start .habit-symbol {
+  --tone: var(--accent);
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+}
+.habit-start h2 {
+  font-size: 22px;
+}
+.habit-start p {
+  max-width: 40ch;
+}
+.habit-start .primary {
+  margin-top: 4px;
+}
+.loose-habits {
+  padding: 18px;
+  margin-top: 18px;
+}
+.loose-habits p {
+  margin: 6px 0 12px;
+}
+.habit-check-row {
+  margin: 16px 0 8px;
+  gap: 10px;
+}
+.habit-check {
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: var(--tone);
+  min-height: 38px;
+  border-radius: 12px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.habit-check:hover {
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.habit-check[aria-pressed="true"] {
+  color: var(--card);
+  background: var(--tone);
+}
+.habit-check[aria-pressed="true"] svg {
+  stroke-width: 2.5;
+}
+.habit-group.card[data-drop] {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.habit-item {
+  min-height: 41px;
+  gap: 8px;
+  cursor: grab;
+}
+.habit-item:active {
+  cursor: grabbing;
+}
+.habit-item > svg {
+  color: var(--soft);
+}
+.habit-item:hover > svg {
+  color: var(--accent);
+}
+.habit-item + .habit-item {
+  border-top: 1px solid var(--line);
+}
+.habit-item .icon {
+  width: 27px;
+  height: 30px;
+  border-radius: 8px;
+}
+.habit-name {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+  font-weight: 510;
+  line-height: 1.35;
+}
+.habit-group[data-done] .habit-name {
+  color: var(--muted);
+}
+.habit-run {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  padding: 6px 9px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 660;
+  font-variant-numeric: tabular-nums;
+}
+.habit-run[data-active="true"] {
+  color: var(--fire);
+  background: color-mix(in srgb, var(--fire) 11%, transparent);
+}
+.quick-habit.row {
+  margin-top: 14px;
+  gap: 0;
+  flex-direction: row;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--sub);
+  padding: 0 4px 0 12px;
+}
+.quick-habit:focus-within {
+  border-color: var(--tone);
+}
+.quick-habit.row input:not([type="range"]) {
+  flex: 1;
+  height: 38px;
+  padding: 0;
+  background: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+.quick-habit .icon:not(:disabled) {
+  color: var(--tone);
+}
+.habit-compact .habit-group + .habit-group {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.habit-compact .habit-group h3 {
+  font-size: 14px;
+  color: var(--tone);
+}
+.habit-compact .habit-check-row {
+  margin: 8px 0 0;
+}
+.habit-compact .habit-check {
+  min-height: 32px;
+  font-size: 12px;
+  gap: 5px;
+}
+.habit-compact .habit-run {
+  font-size: 14px;
+}
+.habit-compact button.secondary {
+  width: 100%;
+  margin-top: 14px;
+}
+@container (min-width:1020px) {
+  .habit-page .habit-groups:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (min-width:1020px) and (max-width:1250px) {
+  .habit-groups:has(> :nth-child(4):last-child) .habit-group.card {
+    padding: 14px;
+  }
+  .habit-groups:has(> :nth-child(4):last-child) .habit-run {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+}
+@container (max-width:890px) {
+  .habit-page .habit-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .habit-overview {
+    padding: 15px;
+    grid-template-columns: 1fr 1.1fr 1fr;
+  }
+  .habit-overview > div {
+    gap: 9px;
+  }
+  .habit-overview > div + div {
+    padding-left: 14px;
+  }
+  .habit-ring {
+    width: 50px;
+  }
+  .habit-ring b {
+    width: 42px;
+    font-size: 12px;
+  }
+  .best-run > svg {
+    width: 28px;
+  }
+}
+@container (max-width:640px) {
+  .habit-overview {
+    grid-template-columns: 1.1fr 1.1fr 1fr;
+    padding: 12px;
+  }
+  .habit-overview > div + div {
+    padding-left: 10px;
+  }
+  .habit-overview h2 {
+    font-size: 16px;
+  }
+  .habit-bars {
+    gap: 3px;
+  }
+}
+@container (max-width:550px) {
+  .habit-page .habit-groups,
+  .habit-page .habit-groups:has(> :nth-child(2):last-child) {
+    grid-template-columns: 1fr;
+  }
+}

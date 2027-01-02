@@ -36,6 +36,19 @@ fn main() {
     let Some(instance) = startup::instance().expect("Could not initialize MakiHub") else {
         return;
     };
+    // A shortcut can open today's habits without changing startup preferences.
+    let mut context = tauri::generate_context!();
+    if std::env::args_os().skip(1).any(|arg| arg == "--habits") {
+        if let Some(window) = context
+            .config_mut()
+            .app
+            .windows
+            .iter_mut()
+            .find(|w| w.label == "main")
+        {
+            window.url = tauri::WebviewUrl::App("index.html#habits".into());
+        }
+    }
     tauri::Builder::default()
         .manage(running::Library::default())
         .manage(artwork::Catalog::default())
@@ -114,6 +127,6 @@ fn main() {
             youtube::youtube_search,
             youtube::youtube_tracks
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("MakiHub failed to start");
 }

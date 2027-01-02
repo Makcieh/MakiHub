@@ -24,7 +24,7 @@ Search for a track or artist across the queue, likes, local tracks, playlists an
 
 **Projects → Manage → Workspace** lets you set a deadline, checklist of milestones, bookmarks and a focus playlist. Use the Git and server check to inspect a trusted linked repository and a chosen local port on demand. The check looks for Git for Windows under Program Files and reports whether the loopback port accepts connections. Load history also queries recent public GitHub commits.
 
-**Settings → Sync between PCs** supports manual sharing. Save a copy in a private folder you already sync between devices. On the other PC, merge that file. Matching IDs use the incoming tasks, habits and online playlists. Existing local tracks stay on the receiving PC. Likes are combined. Archived tasks stay archived and removing an item on one PC does not delete it elsewhere. Back up before merging. The file is plain JSON and may include private notes, music metadata and custom covers. This feature does not create a cloud account or run a background sync service.
+**Settings → Sync between PCs** supports manual sharing. Save a copy in a private folder you already sync between devices. On the other PC, merge that file. Matching IDs use the incoming tasks, habits, habit groups and online playlists. Each group includes its time window and check-in history. Existing local tracks stay on the receiving PC. Likes are combined. Archived tasks stay archived and removing an item on one PC does not delete it elsewhere. Back up before merging. The file is plain JSON and may include private notes, music metadata and custom covers. This feature does not create a cloud account or run a background sync service.
 
 ## First launch
 
@@ -82,6 +82,8 @@ Select **Apps** above Settings in the sidebar or press **Ctrl+7** in MakiHub. Cl
 Use the pin beside an app to keep it at the top. To remove a pin, hover over the tile or focus it with the keyboard and choose **Unpin**. **Browse** pins a local Windows executable (`.exe`) or shortcut (`.lnk`). You can also find your pinned apps in the **Ctrl+K** command palette. Launching from Quick Apps leaves game statistics and music settings alone.
 
 On **Home**, your pins appear under Search in the same order as Quick Apps. Click an icon to launch it, hover to see its name, or use the arrows to see more pins. Right-click any icon or press **Ctrl+7** to manage the list. The row disappears when you unpin the last app.
+
+For supported Microsoft Store apps, MakiHub looks for a transparent logo in the installed app package. This lets the logo fill the same space as adjacent icons without a colored tile. If the app has no matching logo, MakiHub uses the standard Windows icon. Existing pins update automatically when you restart MakiHub.
 
 The first time you open the panel, MakiHub reads supported apps from the Windows Start menu. Select **Refresh apps** after installing or removing software. Only pins are saved in your library. If a program moves, unpin the old entry and browse to the new location.
 
@@ -164,6 +166,22 @@ Open **Tasks** with **Ctrl+6**. Choose a date and select **New task**. Leave the
 The calendar marks planned and completed days. Checking off a repeating task completes only the selected date. Today's agenda includes overdue one-time tasks. **All tasks** lists each task once, including future plans. Edit or delete a repeating schedule with the pencil. Removing a linked project keeps the task under Personal. Pending tasks appear beside the date on Home.
 
 Use search, the environment filter and **Pinned** to narrow the Projects grid. **Manage** shows a calendar button for each project. **New task** also preselects the project when just one result is visible. Click a project logo on a task to launch that site.
+
+## Daily habits
+
+To open this tab directly when MakiHub is closed, launch `MakiHub.exe --habits`. This applies to that launch only and leaves the usual startup page and tray preference unchanged.
+
+![Custom habit groups with one check-in per group, a 12-day streak for Before work and seven days of progress](images/habits.png)
+
+1. Open **Tasks → Habits → New group**. Give the group a name, such as **Before work**. You can list habits one per line or add them later.
+2. Optionally turn on **Set a time window** and choose hours, such as 4–6 AM. A **Now** badge highlights the group during those hours. You can check in at any time.
+3. Select **Create group**. Once you finish the routine, select **Check in** on Tasks or the Home **Habits** widget. One click completes the entire group. Select **Done today** to undo it before local midnight.
+
+The flame counts consecutive days for each group. **Top streak** highlights your longest active run. Yesterday's streak stays active until the end of today. A new day starts at local midnight, even for groups whose hours span midnight. Hover over a bar in **Last 7 days** to see how many groups you completed that day.
+
+Use the pencil to rename a group or change its hours. Drag a habit to another group or edit its **Group** with the pencil. These changes keep each group's past check-ins. Removing a group deletes its streak and moves its habits to **Ungrouped habits**.
+
+When upgrading from individual check-ins, a group gets credit for past days when all its habits were complete. Unused preset groups disappear. To bring older ungrouped habits into a new routine, choose **Include ungrouped habits** when creating the group.
 
 ## Personalize the launcher
 

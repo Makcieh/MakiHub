@@ -18,6 +18,7 @@ import {
 import { Studio, Automation } from "./Studio";
 import { Appearance } from "./Appearance";
 import { Preferences } from "./Preferences";
+import { importGroups } from "../../lib/habits";
 import { About } from "./Welcome";
 import {
   flush,
@@ -55,6 +56,7 @@ async function restore(stamp?: number) {
     if (!result.success)
       return notify("Invalid MakiHub backup. No changes made.");
     const d = result.data;
+    d.habitGroups = importGroups(d.habits, d.habitGroups);
     modal({
       kind: "confirm",
       title: "Restore this backup?",

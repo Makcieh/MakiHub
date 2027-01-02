@@ -1,4 +1,5 @@
 import { recordSession } from "../lib/activity";
+import { importGroups } from "../lib/habits";
 import { create } from "zustand";
 import type { Session } from "../lib/playing";
 import { discoverIcons } from "../lib/projectIcons";
@@ -26,6 +27,7 @@ export type Modal =
   | { kind: "board"; day: string }
   | { kind: "workspace"; projectId: string }
   | { kind: "customize" | "habits" | "timer" | "modes" }
+  | { kind: "habit" | "habitGroup"; id?: string }
   | { kind: "task"; at?: string; item?: Task; day?: string; projectId?: string }
   | { kind: "game"; item?: Game }
   | { kind: "plan"; gameId?: string; day?: string }
@@ -115,6 +117,7 @@ export async function hydrate() {
     : localStorage.getItem("makihub");
   if (raw !== null) {
     const library = schema.parse(JSON.parse(raw));
+    library.habitGroups = importGroups(library.habits, library.habitGroups);
     useHub.setState({ data: library, page: library.prefs.startPage });
   }
 }

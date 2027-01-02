@@ -20,11 +20,13 @@ Open your favorite apps, launch a game, queue a playlist or pick up a project wh
 
 ## On the main branch
 
-**Unreleased** · [Build from source](#build-from-source) to try Quick Apps, pinned games and apps on Home, Ambient Mode and lower background memory use. The screenshots use a sample library and example app icons.
+**Unreleased** · [Build from source](#build-from-source) to try habit groups, Quick Apps, pinned games and apps on Home, Ambient Mode and lower background memory use. The screenshots use a sample library and example app icons.
 
 ### Launch games and apps from Home
 
 Home keeps two groups of large, frameless icons within reach. Hover to see a name or click to launch. Each group has its own arrows when you pin more than will fit.
+
+For Microsoft Store apps such as Facebook, Home and Quick Apps use the installed transparent logo when available. This removes the colored tile and extra padding without changing your pins.
 
 | Shortcut | How to pin it | On Home |
 | --- | --- | --- |
@@ -38,6 +40,17 @@ A green dot marks a running game. Click its icon to [request a stop](docs/guide.
 Minimize MakiHub or [hide it in the system tray](docs/guide.md#windows-startup) to pause window rendering and ask WebView2 to use less memory. Music, reminders and game tracking keep running. Restoring the window returns WebView2 to its normal memory setting.
 
 MakiHub loads detected game covers as you browse. Games and Quick Apps share a size-limited Windows icon cache. **Rescan games** refreshes detected artwork. Memory use varies with your library, open page and playback.
+
+### Check in once for a whole routine
+
+In [Tasks → Habits](docs/guide.md#daily-habits), choose **New group**, give it a name and enter one habit per line. Add hours if you like, such as 4–6 AM for **Before work**. Select **Check in** on Tasks or Home to complete the whole group for today. Select **Done today** to undo it.
+
+<details>
+<summary><b>Preview group streaks and seven days of progress</b></summary>
+
+![The Habits tab with three custom routines, a 12-day streak and a chart of daily group completions](docs/images/habits.png)
+
+</details>
 
 ### Let your wallpaper take over
 
@@ -100,7 +113,7 @@ MakiHub runs on **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runti
 | **Games** | Scan Steam, Epic and supported Windows launchers. Add an EXE or shortcut, organize collections, track sessions and send a normal close request to a recognized game. |
 | **Music** | Search YouTube by song or artist, import local audio, load your own LRC files, paste YouTube links, customize playlists and use the floating player. |
 | **Projects** | Open a site, repository, Explorer or VS Code. Keep notes, tasks, uptime samples and deployment history together. |
-| **Tasks** | Share a calendar with your gaming plans. Drag tasks across a daily board, repeat them on selected days and track habits. |
+| **Tasks** | Share a calendar with your gaming plans. Drag tasks across a daily board, repeat them on selected days and track streaks for custom habit groups. |
 
 <table>
 <tr><td width="50%"><img src="docs/images/workspace.png" alt="A project workspace with local folder controls, notes and uptime history"></td><td width="50%"><img src="docs/images/board.png" alt="Daily task board with To do, In progress and Done columns"></td></tr>

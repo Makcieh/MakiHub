@@ -37,7 +37,8 @@ import { type Layout, type Mode, modes, widgets } from "../../lib/model";
 import { sets } from "../../lib/activity";
 import { localDay, weekDays, weekOrder } from "../../lib/plan";
 import { agenda, toggleDone } from "../../lib/tasks";
-import { Habits, Pomodoro } from "../tasks/Tools";
+import { Pomodoro } from "../tasks/Tools";
+import { Habits } from "../tasks/Habits";
 import { Stats } from "../games/Stats";
 export const ModeContext = createContext<Mode>("Default");
 function reorder(layout: Layout, a: number, b: number) {
