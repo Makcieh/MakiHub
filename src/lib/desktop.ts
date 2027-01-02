@@ -14,19 +14,46 @@ export function native<T>(
     );
   return invoke<T>(cmd, args);
 }
-// Only cache recent Windows icons in memory. Games and Quick Apps share pending requests.
-const icons = new Map<string, Promise<string>>();
+export const setHubVisible = (visible: boolean) =>
+  native<void>("set_hub_visible", { visible });
+
+// Share requests between games and Quick Apps. A few large shortcut images
+// can otherwise outweigh the rest of the icon cache combined.
+const icons = new Map<string, { request: Promise<string>; chars: number }>();
+const iconBudget = 2 * 1024 * 1024;
+let cachedChars = 0;
+function trimIcons() {
+  for (const [key, entry] of icons) {
+    if (icons.size <= 80 && cachedChars <= iconBudget) break;
+    icons.delete(key);
+    cachedChars -= entry.chars;
+  }
+}
 export function windowsIcon(scan: number, kind: Game["kind"], target: string) {
   const key = JSON.stringify([scan, kind, target.toLowerCase()]);
-  let result = icons.get(key);
-  if (!result) {
-    result = native<string | null>("game_icon", { kind, target })
-      .then((icon) => icon ?? "")
-      .catch(() => "");
-    icons.set(key, result);
-    if (icons.size > 80) icons.delete(icons.keys().next().value!);
+  const cached = icons.get(key);
+  if (cached) {
+    icons.delete(key);
+    icons.set(key, cached);
+    return cached.request;
   }
-  return result;
+  const request = native<string | null>("game_icon", { kind, target })
+    .then((icon) => icon ?? "")
+    .catch(() => "");
+  const entry = { request, chars: 0 };
+  icons.set(key, entry);
+  trimIcons();
+  void request.then((src) => {
+    if (icons.get(key) !== entry) return;
+    if (src.length > iconBudget) {
+      icons.delete(key);
+      return;
+    }
+    entry.chars = src.length;
+    cachedChars += entry.chars;
+    trimIcons();
+  });
+  return request;
 }
 
 // Use the same Windows target checks without recording gameplay or hiding the Hub.

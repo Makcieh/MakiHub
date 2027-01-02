@@ -392,9 +392,19 @@ export function Dashboard({
   projects: ReactNode;
 }) {
   const { mode, layout, save } = useLayout();
+  // Pins in the header don't need an empty Games panel. Keep drag indices tied
+  // to the saved layout so playing or unpinning a game restores it in place.
+  const visible =
+    games === null ? layout.filter((item) => item.name !== "Games") : layout;
   return (
     <div className={"bento dashboard mode-" + mode}>
-      {layout.map(({ name, span }, i) => {
+      {visible.map((entry, index) => {
+        const i = layout.indexOf(entry);
+        const { name, span } = entry;
+        const alone =
+          (!index || visible[index - 1].span === 3) &&
+          (!visible[index + 1] || visible[index + 1].span === 3);
+        const columns = visible.length < layout.length && alone ? 3 : span;
         const item = extra[name as keyof typeof extra],
           Icon = item?.[0],
           Panel = item?.[1];
@@ -402,7 +412,7 @@ export function Dashboard({
           <div
             key={name}
             className={"widget span-" + span + " widget-" + name}
-            style={{ gridColumn: "span " + span }}
+            style={{ gridColumn: "span " + columns }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               const from = e.dataTransfer.getData("text/widget");
@@ -450,7 +460,7 @@ export function Dashboard({
           </div>
         );
       })}
-      {!layout.length && (
+      {!visible.length && (
         <button
           className="secondary"
           onClick={() => modal({ kind: "customize" })}

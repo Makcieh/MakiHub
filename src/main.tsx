@@ -25,7 +25,7 @@ import { accents, ambientDefaults } from "./lib/model";
 import { localSong } from "./lib/sound";
 import { useAmbient } from "./features/ambient/useAmbient";
 import { AmbientScreen } from "./features/ambient/AmbientScreen";
-import { desktop, native, win } from "./lib/desktop";
+import { desktop, native, setHubVisible } from "./lib/desktop";
 import {
   scanGames,
   watchGames,
@@ -406,11 +406,13 @@ const root = createRoot(document.getElementById("root")!);
 hydrate()
   .then(() => {
     root.render(<App />);
-    if (desktop && !useHub.getState().data.prefs.startInTray)
-      void win().show().catch(notify);
+    if (desktop)
+      void setHubVisible(!useHub.getState().data.prefs.startInTray).catch(
+        notify,
+      );
   })
   .catch(() => {
-    if (desktop) void win().show().catch(notify);
+    if (desktop) void setHubVisible(true).catch(notify);
     root.render(
       <div className="app">
         <Titlebar />

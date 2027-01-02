@@ -10,6 +10,7 @@ mod maintenance;
 mod startup;
 mod running;
 mod youtube;
+mod visibility;
 
 use tauri::{
     menu::{Menu, MenuItem},
@@ -19,7 +20,7 @@ use tauri::{
 
 fn show(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show();
+        let _ = visibility::set_hub_visible(w.clone(), true);
         let _ = w.unminimize();
         let _ = w.set_focus();
     }
@@ -37,11 +38,14 @@ fn main() {
     };
     tauri::Builder::default()
         .manage(running::Library::default())
+        .manage(artwork::Catalog::default())
+        .register_asynchronous_uri_scheme_protocol("gameart", artwork::serve)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
             if let Some(main) = app.get_webview_window("main") {
                 let handle = main.hwnd()?.0 as isize;
+                visibility::watch_minimize(&main, handle);
                 let corners = corners::WindowCorners::new(handle, main.scale_factor()?);
                 main.on_window_event(move |event| match event {
                     tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(true) => {
@@ -83,6 +87,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             windows_startup,
+            visibility::set_hub_visible,
             desktop::workspace_status, desktop::desktop_alert, desktop::workspace, desktop::music_keys,cloud::page_history,
             launcher::launch_game,
             launcher::pick_launch_file,

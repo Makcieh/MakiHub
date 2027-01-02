@@ -16,7 +16,7 @@ import {
   type Project,
   type Task,
 } from "../lib/model";
-import { native, desktop, openWeb, win } from "../lib/desktop";
+import { native, desktop, openWeb, setHubVisible } from "../lib/desktop";
 export type Page =
   "Home" | "Games" | "Music" | "Projects" | "Settings" | "Tasks";
 export type Modal =
@@ -305,7 +305,7 @@ async function launch(game: Game) {
           : g,
       ),
     });
-    if (data().prefs.gameTray) await win().hide();
+    if (data().prefs.gameTray) await setHubVisible(false);
   } catch (e) {
     notify(e);
   } finally {

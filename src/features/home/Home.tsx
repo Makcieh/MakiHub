@@ -27,6 +27,7 @@ import { HomePlayer } from "./HomePlayer";
 import { play } from "../../stores/player";
 import { Landscape } from "./Landscape";
 import { PinnedApps } from "./PinnedApps";
+import { PinnedGames } from "./PinnedGames";
 export function Home() {
   const games = useGames();
   const mode = useContext(ModeContext);
@@ -40,23 +41,25 @@ export function Home() {
   const greeting = h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
   const Weather = h < 6 || h >= 18 ? Moon : h >= 16 ? Sunset : Sun;
   const session = useSessions();
-  const played = games
-    .filter((g) => session(g) || g.pinned || g.lastPlayed)
+  const gamePins = games.filter((g) => g.pinned);
+  // Pins have their own shortcuts in every layout. Save the cards for other games.
+  const unpinned = games.filter((g) => !g.pinned);
+  const played = unpinned
+    .filter((g) => session(g) || g.lastPlayed)
     .sort(
       (a, b) =>
         Number(!!session(b)) - Number(!!session(a)) ||
-        Number(b.pinned) - Number(a.pinned) ||
         b.lastPlayed - a.lastPlayed,
     )
     .slice(0, 3);
   const installed = useHub((s) => s.installed);
-  const favorites = games.filter((g) => g.favorite).slice(0, 3);
+  const favorites = unpinned.filter((g) => g.favorite).slice(0, 3);
   const recent =
     mode === "Gaming" && favorites.length
       ? favorites
       : played.length
         ? played
-        : games
+        : unpinned
             .filter((g) => g.source)
             .sort(
               (a, b) =>
@@ -69,21 +72,23 @@ export function Home() {
   return (
     <>
       <div className="row between welcome">
-        {prefs.avatar && <img src={prefs.avatar} alt="" className="avatar" />}
-        <div className="min-w-0 flex-1">
-          <div className="row date">
-            <Weather size={17} />
-            {date.toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-            <TodayTasks date={date} />
+        <div className="row min-w-0 flex-1">
+          {prefs.avatar && <img src={prefs.avatar} alt="" className="avatar" />}
+          <div className="min-w-0 flex-1">
+            <div className="row date">
+              <Weather size={17} />
+              {date.toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+              <TodayTasks date={date} />
+            </div>
+            <h1 className="truncate">
+              {prefs.greeting?.trim() || "Good " + greeting}
+              {prefs.name.trim() && ", " + prefs.name.trim()}
+            </h1>
           </div>
-          <h1 className="truncate">
-            {prefs.greeting?.trim() || "Good " + greeting}
-            {prefs.name.trim() && ", " + prefs.name.trim()}
-          </h1>
         </div>
         <div className="home-actions">
           <div className="row">
@@ -98,8 +103,14 @@ export function Home() {
               <kbd>Ctrl {(prefs.keys?.search ?? "k").toUpperCase()}</kbd>
             </button>
           </div>
-          <PinnedApps />
+          {!gamePins.length && <PinnedApps />}
         </div>
+        {gamePins.length > 0 && (
+          <div className="home-shortcuts">
+            <PinnedGames games={gamePins} />
+            <PinnedApps />
+          </div>
+        )}
       </div>
       <Brief date={date} />
       {!prefs.hideBrief && mode !== "Focus" && <Week date={date} />}
@@ -108,64 +119,66 @@ export function Home() {
       )}
       <Dashboard
         games={
-          <section className="min-w-0">
-            <div className="section-heading">
-              <h2>
-                <Gamepad2 />
-                {mode === "Gaming" && favorites.length
-                  ? "Favorites"
-                  : !played.length && recent.length
-                    ? "Installed games"
-                    : "Continue playing"}
-              </h2>
-              <button onClick={() => go("Games")}>
-                Library <ArrowRight />
-              </button>
-            </div>
-            {recent.length ? (
-              <div className="recent">
-                {recent.map((g) => (
-                  <GameCard key={g.id} game={g} home />
-                ))}
-                {recent.length < 3 && (
-                  <button className="add-tile" onClick={addGame}>
-                    <Plus />
-                    Add game
-                  </button>
-                )}
+          gamePins.length && !recent.length ? null : (
+            <section className="min-w-0">
+              <div className="section-heading">
+                <h2>
+                  <Gamepad2 />
+                  {mode === "Gaming" && favorites.length
+                    ? "Favorites"
+                    : !played.length && recent.length
+                      ? "Installed games"
+                      : "Continue playing"}
+                </h2>
+                <button onClick={() => go("Games")}>
+                  Library <ArrowRight />
+                </button>
               </div>
-            ) : (
-              <div className="hero">
-                <Landscape />
-                <div className="relative">
-                  <h2>
-                    {games.length ? "Pick up a game" : "Add your first game"}
-                  </h2>
-                  <p>
-                    {games.length
-                      ? "Play or pin a game to see it here."
-                      : "Bring your favorite games together."}
-                  </p>
-                  <button
-                    className="primary"
-                    onClick={games.length ? () => go("Games") : addGame}
-                  >
-                    {games.length ? (
-                      <>
-                        <Play />
-                        Open library
-                      </>
-                    ) : (
-                      <>
-                        <Plus />
-                        Add game
-                      </>
-                    )}
-                  </button>
+              {recent.length ? (
+                <div className="recent">
+                  {recent.map((g) => (
+                    <GameCard key={g.id} game={g} home />
+                  ))}
+                  {recent.length < 3 && (
+                    <button className="add-tile" onClick={addGame}>
+                      <Plus />
+                      Add game
+                    </button>
+                  )}
                 </div>
-              </div>
-            )}
-          </section>
+              ) : (
+                <div className="hero">
+                  <Landscape />
+                  <div className="relative">
+                    <h2>
+                      {games.length ? "Pick up a game" : "Add your first game"}
+                    </h2>
+                    <p>
+                      {games.length
+                        ? "Play or pin a game to see it here."
+                        : "Bring your favorite games together."}
+                    </p>
+                    <button
+                      className="primary"
+                      onClick={games.length ? () => go("Games") : addGame}
+                    >
+                      {games.length ? (
+                        <>
+                          <Play />
+                          Open library
+                        </>
+                      ) : (
+                        <>
+                          <Plus />
+                          Add game
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )
         }
         music={
           <section className="min-w-0">

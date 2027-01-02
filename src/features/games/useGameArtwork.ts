@@ -18,15 +18,17 @@ export function useGameArtwork(
   const kind = game.kind;
   const custom = game.cover && !failed.includes(game.cover) ? game.cover : "";
   const art = installed && !failed.includes(installed) ? installed : "";
+  const smallIcon = small && !failed.includes(small) ? small : "";
   const file =
     (kind === "exe" && /\.exe$/i.test(target)) ||
     (kind === "lnk" && /\.lnk$/i.test(target));
   const request =
     desktop &&
     target &&
-    !custom &&
     (file || kind === "app") &&
-    (!art || (!game.source && file));
+    (mode === "icon"
+      ? !smallIcon
+      : !custom && (!art || (!game.source && file)));
   const key = request ? JSON.stringify([scan, kind, target.toLowerCase()]) : "";
   useEffect(() => {
     if (!key) return;
@@ -46,11 +48,15 @@ export function useGameArtwork(
   }, [key, kind, target, mode, scan]);
   const windows =
     key && key === icon.key && !failed.includes(icon.src) ? icon.src : "";
-  const src =
-    (small && !failed.includes(small) && small) || custom || windows || art;
+  const src = smallIcon || windows || custom || art;
   return {
     src,
-    icon: !!src && !custom && !src.startsWith("data:image/jpeg;"),
+    icon:
+      !!(smallIcon || windows) ||
+      (!!src &&
+        !custom &&
+        !src.startsWith("data:image/jpeg;") &&
+        !src.endsWith(".jpeg")),
     loading: !!key && key !== icon.key,
     onError: () =>
       setFailed((prev) => [...prev.filter((v) => v !== src).slice(-2), src]),

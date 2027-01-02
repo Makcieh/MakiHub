@@ -73,19 +73,25 @@ Open **Settings → Startup** to launch MakiHub when you sign in to Windows. Thi
 
 Choose **Home**, **Games**, **Music**, **Projects** or **Tasks** as the opening page. **Start minimized to the system tray** applies to both sign-in and manual launches. Click the tray icon or open MakiHub again to reveal the running window. Backups include the opening page and tray preference. The sign-in shortcut stays local to this Windows account.
 
+Minimizing MakiHub or hiding it in the tray stops the window from drawing and asks WebView2 to use less memory. Playback, reminders and game tracking stay active. Restoring the window returns WebView2 to normal operation. Memory use varies with the pages, games and media you open.
+
 ## Quick Apps
 
 Select **Apps** above Settings in the sidebar or press **Ctrl+7** in MakiHub. Click an app to open it, or type part of its name, use the arrow keys to choose a match and press **Enter**. Press **Esc** to close the panel. Your current page stays open.
 
 Use the pin beside an app to keep it at the top. To remove a pin, hover over the tile or focus it with the keyboard and choose **Unpin**. **Browse** pins a local Windows executable (`.exe`) or shortcut (`.lnk`). You can also find your pinned apps in the **Ctrl+K** command palette. Launching from Quick Apps leaves game statistics and music settings alone.
 
-On **Home**, your pins appear under Search in the same order as Quick Apps. Click an icon to launch it, hover to see its name, or use the arrows to see more pins. Select **Pinned** to manage the list. The row disappears when you unpin the last app.
+On **Home**, your pins appear under Search in the same order as Quick Apps. Click an icon to launch it, hover to see its name, or use the arrows to see more pins. Right-click any icon or press **Ctrl+7** to manage the list. The row disappears when you unpin the last app.
 
 The first time you open the panel, MakiHub reads supported apps from the Windows Start menu. Select **Refresh apps** after installing or removing software. Only pins are saved in your library. If a program moves, unpin the old entry and browse to the new location.
 
 ## Automatic game library
 
-MakiHub scans in the background at startup. Open **Games** to see all detected titles. Use **Rescan games** after installing or removing a game, connecting a drive, or repairing a shortcut. The initial Home view shows up to three detected games until you play or pin something. Use **Ctrl+K** to find a game from any page.
+MakiHub scans in the background at startup. Open **Games** to see all detected titles. Use **Rescan games** after installing or removing a game, connecting a drive, or repairing a shortcut. Use **Ctrl+K** to find a game from any page.
+
+Select **Pin to Home** on a game to add its icon under the Home greeting. Select the pin again to remove it. Game pins stay on the left in every layout, with app pins on the right. Each group has its own arrows when the icons need more space. Hover to see the game name, click to launch or right-click to open details. A green dot marks a running game. Clicking it opens the stop confirmation or the activity list for multiple sessions.
+
+The Games widget shows up to three other games. When only pinned games are available, the empty widget disappears and your saved layout stays intact.
 
 - Steam uses the registered client's library folders and installed app manifests, including libraries on other drives. It checks the install directory and reads available cover images from the local Steam cache.
 - Epic uses installed application manifests and checks for the launch executable.
@@ -97,7 +103,7 @@ MakiHub scans in the background at startup. Open **Games** to see all detected t
 
 Use **Games → Add game → Browse** to select an EXE or Windows shortcut. Leave Cover art blank to use Windows artwork. The preview updates when you choose a different target. A shortcut keeps its own icon and launch arguments. When no custom shortcut icon is available, MakiHub reads the target EXE’s icon. Manually selected Windows apps can also use their registered app icon. The reset arrow clears a custom cover.
 
-Automatic icons load on demand, including for existing entries, and refresh after a rescan. They are cached in memory and excluded from backups. Local files only are supported for executable and shortcut icon extraction. If an image cannot be read, MakiHub falls back to available scanner artwork or the gamepad symbol.
+MakiHub loads detected covers and icons as you browse. A rescan refreshes the artwork. Windows icons share a limited cache across Games and Quick Apps. Automatic artwork stays out of backups. Executable and shortcut icons come from local files only. If an image cannot be read, MakiHub falls back to available scanner artwork or the gamepad symbol.
 
 ## See which games are playing
 

@@ -20,7 +20,7 @@ import {
   type Page,
   notify,
 } from "../stores/hub";
-import { desktop, win } from "../lib/desktop";
+import { desktop, setHubVisible, win } from "../lib/desktop";
 import { Icon } from "./ui";
 import { BellButton } from "../features/home/Brief";
 import { TimerStatus } from "../features/tasks/Tools";
@@ -103,13 +103,15 @@ export function Titlebar() {
           <Icon
             label="Hide in tray"
             icon={PanelBottomClose}
-            onClick={() => win().hide()}
+            onClick={() => setHubVisible(false).catch(notify)}
           />
           <Icon
             label="Minimize"
             icon={Minus}
             onClick={() =>
-              data().prefs.tray ? win().hide() : win().minimize()
+              data().prefs.tray
+                ? setHubVisible(false).catch(notify)
+                : win().minimize()
             }
           />
           <Icon

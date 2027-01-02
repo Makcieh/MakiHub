@@ -6,92 +6,108 @@
 .home-actions > .row {
   justify-content: flex-end;
 }
-.home-actions:has(.home-pins) {
+.welcome:has(.pinned-apps) .home-actions {
   min-width: min(46cqw, 540px);
 }
 @container (min-width: 921px) {
-  .home-actions:has(.home-pins) .quick {
+  .welcome:has(.pinned-apps) .home-actions .quick {
     flex-grow: 1;
   }
 }
 .app .welcome:has(.home-pins) {
   margin-bottom: clamp(12px, 2vh, 22px);
 }
-.home-pins {
+.welcome:has(.home-shortcuts) {
+  flex-wrap: wrap;
+  row-gap: 9px;
+}
+.home-shortcuts {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 42px;
-  contain: inline-size;
-  background: color-mix(in srgb, var(--card) var(--glass), transparent);
-  border: 1px solid var(--line);
-  padding-inline: 3px;
-  border-radius: 14px;
+  flex-basis: 100%;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
 }
-.pin-label.row {
-  flex: none;
-  height: 32px;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 540;
-  padding: 0 10px;
-  border-radius: 10px;
+.home-shortcuts .home-pins {
+  --pin-width: calc(var(--pin-count) * var(--slot-width));
+  flex: 0 1 var(--pin-width);
+  min-width: min(var(--pin-width), 50% - 12px);
 }
-.pin-label svg {
-  color: var(--accent);
+.home-shortcuts .pinned-games {
+  justify-content: flex-start;
 }
-.pin-label:hover {
-  color: var(--text);
-  background: var(--sub);
-}
-.pin-slots {
+.home-pins {
+  --logo-size: 40px;
+  --slot-width: 54px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex: 1;
-  min-width: 0;
+  contain: inline-size;
 }
-.pin-slots button {
+.home-pins button {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 38px;
+  width: var(--slot-width);
+  height: calc(var(--logo-size) + 8px);
   border-radius: 10px;
   flex: none;
   outline-offset: -2px;
 }
-.home-app .app-glyph {
-  width: 26px;
-  height: 26px;
+.home-pins .icon:hover {
+  color: var(--accent);
+  background: transparent;
 }
-.home-app:hover,
-.home-app:focus-visible {
-  background: var(--tint);
+.home-pins .app-glyph {
+  width: var(--logo-size);
+  height: var(--logo-size);
+  filter: drop-shadow(0 2px 3px #0003);
+}
+.home-game-pin {
+  position: relative;
+  color: var(--accent);
+}
+.home-game-pin .pin-cover {
+  border-radius: 22%;
+  object-fit: cover;
+}
+.home-game-pin svg {
+  place-self: center;
+}
+.home-game-pin[data-playing]::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #52dca8;
+  border: 2px solid var(--bg);
+}
+.home-app .app-glyph b {
+  background: transparent;
+  font-size: calc(var(--logo-size) * 0.75);
 }
 @container (max-width: 920px) {
-  .home-actions:has(.home-pins) {
+  .welcome:has(.pinned-apps) .home-actions {
     min-width: min(47cqw, 328px);
   }
-  .home-actions:has(.home-pins) .dashboard-tools,
-  .home-actions:has(.home-pins) .dashboard-tools select {
+  .welcome:has(.pinned-apps) .home-actions .dashboard-tools,
+  .welcome:has(.pinned-apps) .home-actions .dashboard-tools select {
     flex: 1;
     max-width: none;
   }
-  .pin-label.row {
-    padding: 0 6px;
-    gap: 5px;
-  }
-  .pin-slots button {
-    width: 36px;
-    height: 36px;
+  .home-pins {
+    --logo-size: 36px;
+    --slot-width: 46px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .home-app .app-glyph {
+  .home-pins .app-glyph {
     transition: transform 0.15s ease-out;
   }
-  .app:not([data-quiet="true"]) .home-app:hover .app-glyph {
+  .app:not([data-quiet="true"]) .home-pins button:hover .app-glyph {
     transform: translateY(-1px) scale(1.09);
   }
 }

@@ -58,6 +58,7 @@ export function GameCard({
               {icon && !list && (
                 <img
                   className="game-glow"
+                  loading="lazy"
                   src={cover}
                   alt=""
                   aria-hidden="true"
@@ -65,6 +66,7 @@ export function GameCard({
               )}
               <img
                 className="game-image"
+                loading="lazy"
                 src={cover}
                 alt=""
                 onError={onError}
@@ -136,6 +138,7 @@ export function GameCard({
           <div className="tools row">
             <Icon
               label="Pin to Home"
+              aria-pressed={g.pinned}
               className={g.pinned ? "on" : ""}
               icon={Pin}
               onClick={() => patch({ pinned: !g.pinned })}

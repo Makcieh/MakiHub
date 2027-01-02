@@ -16,19 +16,28 @@ Open your favorite apps, launch a game, queue a playlist or pick up a project wh
 
 </div>
 
-![MakiHub Home with five pinned apps under Search, weekly progress, a game launcher and the vinyl music player](docs/images/dashboard.png)
+![MakiHub Home with pinned games under the greeting, pinned apps under Search, weekly progress and the vinyl music player](docs/images/dashboard.png)
 
 ## On the main branch
 
-**Quick Apps, Home pins and Ambient Mode are unreleased.** [Build from source](#build-from-source) to try them. The screenshots use a sample library and example app icons.
+**Unreleased** · [Build from source](#build-from-source) to try Quick Apps, pinned games and apps on Home, Ambient Mode and lower background memory use. The screenshots use a sample library and example app icons.
 
-### Pin an app to Home
+### Launch games and apps from Home
 
-1. Open **Apps** above Settings in the sidebar or press **Ctrl + 7**.
-2. Find an app from your Windows Start menu and click its pin. For a local `.exe` or `.lnk` shortcut, select **Browse**.
-3. On **Home**, click the app's icon under Search to launch it. Use the arrows to see more pins or select **Pinned** to manage them.
+Home keeps two groups of large, frameless icons within reach. Hover to see a name or click to launch. Each group has its own arrows when you pin more than will fit.
 
-[Quick Apps](docs/guide.md#quick-apps) reads the Start menu the first time you open it. Home uses your saved pins, so it can show them without scanning again.
+| Shortcut | How to pin it | On Home |
+| --- | --- | --- |
+| [Games](docs/guide.md#automatic-game-library) | Open **Games** and select **Pin to Home** on a game. | Find it under the greeting. Right-click for game details. |
+| [Apps](docs/guide.md#quick-apps) | Press **Ctrl + 7** and pin a Start menu app, or use **Browse** for an `.exe` or `.lnk` file. | Find it under Search. Right-click to manage pinned apps. |
+
+A green dot marks a running game. Click its icon to [request a stop](docs/guide.md#stop-a-running-game) or see the active sessions if several are running. The Games widget keeps its larger cards for other titles.
+
+### Use less memory in the background
+
+Minimize MakiHub or [hide it in the system tray](docs/guide.md#windows-startup) to pause window rendering and ask WebView2 to use less memory. Music, reminders and game tracking keep running. Restoring the window returns WebView2 to its normal memory setting.
+
+MakiHub loads detected game covers as you browse. Games and Quick Apps share a size-limited Windows icon cache. **Rescan games** refreshes detected artwork. Memory use varies with your library, open page and playback.
 
 ### Let your wallpaper take over
 
@@ -87,7 +96,7 @@ MakiHub runs on **Windows 10 or 11 x64** with the [Microsoft Edge WebView2 Runti
 
 | Area | What you can do |
 | --- | --- |
-| **Home** | Launch pinned apps, check weekly progress, rearrange widgets and choose a theme, wallpaper, slideshow or muted video. |
+| **Home** | Launch pinned games and apps, check weekly progress, rearrange widgets and choose a theme, wallpaper, slideshow or muted video. |
 | **Games** | Scan Steam, Epic and supported Windows launchers. Add an EXE or shortcut, organize collections, track sessions and send a normal close request to a recognized game. |
 | **Music** | Search YouTube by song or artist, import local audio, load your own LRC files, paste YouTube links, customize playlists and use the floating player. |
 | **Projects** | Open a site, repository, Explorer or VS Code. Keep notes, tasks, uptime samples and deployment history together. |
@@ -134,7 +143,7 @@ Your library lives in `%APPDATA%\dev.maki.hub`. Export it through **Settings →
 | --- | --- |
 | A missing app | Open **Apps** and select **Refresh apps**. If a pinned program moved, unpin it and use **Browse** to select the new file. |
 | A missing game | Connect its drive, select **Rescan games**, then use **Add game** for unsupported launchers. |
-| A missing cover | Edit the game, clear its custom cover and browse to its EXE or shortcut. |
+| A missing cover | Try **Games → Rescan games** to refresh detected artwork. For a manual entry, leave the cover blank and browse to its EXE or shortcut to use the Windows icon. |
 | No window after launch | Click the tray icon. To exit completely, right-click it and choose **Quit MakiHub**. |
 | A blank portable window | Check WebView2 and extract the whole ZIP again. |
 | An unavailable YouTube video | Open the link in YouTube Music or try a video that allows embedding. |
@@ -154,7 +163,7 @@ npm run tauri dev
 | --- | --- |
 | `npm test` | Run the TypeScript logic tests |
 | `npm run build` | Type-check and build the React frontend |
-| `npm run test:ui` | After a frontend build, test setup, the dashboard, music, tasks, Ambient Mode and simulated app launches in isolated Edge profiles |
+| `npm run test:ui` | After a frontend build, test setup, Home pins, game artwork, music, tasks, Ambient Mode and simulated launches in isolated Edge profiles |
 | `npm run release` | Build the Windows app, installer, portable ZIP and checksums |
 | `cargo test --locked --release --manifest-path src-tauri/Cargo.toml` | Run native tests after building the frontend |
 

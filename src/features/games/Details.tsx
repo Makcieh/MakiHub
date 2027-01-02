@@ -18,7 +18,7 @@ import { useGameArtwork } from "./useGameArtwork";
 import { gameAction } from "../../lib/playing";
 export function GameDetails({ game }: { game: Game }) {
   const g = useHub((s) => s.data.games.find((x) => x.id === game.id)) ?? game;
-  const { src } = useGameArtwork(g);
+  const { src, onError } = useGameArtwork(g);
   const active = useSessions()(g);
   const records =
     useHub((s) => s.data.playLog)?.filter((x) => x.game === game.id) ?? [];
@@ -36,7 +36,13 @@ export function GameDetails({ game }: { game: Game }) {
   return (
     <Dialog title={g.name} wide>
       <section className="game-banner">
-        {(g.banner || src) && <img src={g.banner || src} alt="" />}
+        {(g.banner || src) && (
+          <img
+            src={g.banner || src}
+            alt=""
+            onError={g.banner ? undefined : onError}
+          />
+        )}
         <div>
           <small>
             {g.platform} · {g.status ?? "In library"}

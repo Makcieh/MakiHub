@@ -1,13 +1,16 @@
 use std::{
+    collections::HashMap,
     fs,
     io::Read,
     path::{Component, Path},
+    sync::Mutex,
 };
+use tauri::{http, Manager};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 const ICO: &[u8] = b"\0\0\x01\0";
 
-pub fn read_local(path: &str, budget: u64) -> Option<Vec<u8>> {
+fn open_local(path: &str, budget: u64) -> Option<(fs::File, u64)> {
     // Only accept local drive paths from the scanner, never network icon locations.
     let path = Path::new(path);
     if !path.is_absolute()
@@ -20,13 +23,80 @@ pub fn read_local(path: &str, budget: u64) -> Option<Vec<u8>> {
     if !meta.is_file() || meta.len() > max {
         return None;
     }
-    let mut bytes = Vec::with_capacity(meta.len() as usize);
-    fs::File::open(path)
-        .ok()?
-        .take(max + 1)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    (bytes.len() as u64 <= max).then_some(bytes)
+    Some((fs::File::open(path).ok()?, meta.len()))
+}
+
+pub fn read_local(path: &str, budget: u64) -> Option<Vec<u8>> {
+    let (file, size) = open_local(path, budget)?;
+    let mut bytes = Vec::with_capacity(size as usize);
+    file.take(size + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 == size).then_some(bytes)
+}
+
+// Only the native scanner can populate this index. WebView requests are opaque
+// keys, never filesystem paths. A rescan invalidates the entire previous set.
+pub type Catalog = Mutex<Index>;
+
+#[derive(Default)]
+pub struct Index {
+    files: HashMap<String, (String, u64)>,
+}
+
+impl Index {
+    pub fn register(
+        &mut self,
+        scan: u64,
+        path: String,
+        budget: &mut u64,
+        max: u64,
+    ) -> Option<String> {
+        let (mut file, size) = open_local(&path, max.min(*budget))?;
+        // Just the format signature and ICO directory header, not the image.
+        let mut header = [0; 22];
+        file.read_exact(&mut header).ok()?;
+        let (format, _) = image(&header)?;
+        let key = format!("/{scan:x}/{}.{format}", self.files.len());
+        let url = format!("https://gameart.localhost{key}");
+        self.files.insert(key, (path, size));
+        *budget -= size;
+        Some(url)
+    }
+}
+
+fn response(entry: Option<(String, u64)>) -> http::Response<Vec<u8>> {
+    let builder = http::Response::builder()
+        .header(http::header::CACHE_CONTROL, "no-store")
+        .header(http::header::X_CONTENT_TYPE_OPTIONS, "nosniff");
+    if let Some(mut bytes) = entry.and_then(|(path, size)| read_local(&path, size)) {
+        if let Some((format, img)) = image(&bytes) {
+            if img.len() != bytes.len() {
+                bytes = img.to_vec();
+            }
+            return builder
+                .header(http::header::CONTENT_TYPE, format!("image/{format}"))
+                .body(bytes)
+                .unwrap();
+        }
+    }
+    builder
+        .status(http::StatusCode::NOT_FOUND)
+        .body(Vec::new())
+        .unwrap()
+}
+
+pub fn serve(
+    context: tauri::UriSchemeContext<'_, tauri::Wry>,
+    request: http::Request<Vec<u8>>,
+    responder: tauri::UriSchemeResponder,
+) {
+    let catalog = context.app_handle().state::<Catalog>();
+    let entry = catalog
+        .lock()
+        .unwrap()
+        .files
+        .get(request.uri().path())
+        .cloned();
+    tauri::async_runtime::spawn_blocking(move || responder.respond(response(entry)));
 }
 
 // Some launchers wrap a 512px PNG in an ICO directory whose dimensions stop at 256.
@@ -65,6 +135,30 @@ pub fn image(bytes: &[u8]) -> Option<(&'static str, &[u8])> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn serves_only_indexed_images_within_the_scan_budget() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/icons/icon.png");
+        let png = include_bytes!("../icons/icon.png");
+        let mut budget = png.len() as u64;
+        let mut index = Index::default();
+        assert!(index.register(1, path.into(), &mut budget, 32).is_none());
+        let url = index
+            .register(1, path.into(), &mut budget, 32 * 1024)
+            .unwrap();
+        assert_eq!(budget, 0);
+        assert!(index
+            .register(1, path.into(), &mut budget, 32 * 1024)
+            .is_none());
+        let key = url.strip_prefix("https://gameart.localhost").unwrap();
+        assert_eq!(key, "/1/0.png");
+        let reply = response(index.files.get(key).cloned());
+        assert_eq!(reply.headers()[http::header::CONTENT_TYPE], "image/png");
+        assert_eq!(reply.body().as_slice(), png);
+        for missing in [path, "/2/0.png", "/1/../icons/icon.png"] {
+            assert_eq!(response(index.files.get(missing).cloned()).status(), 404);
+        }
+    }
+
     #[test]
     fn identifies_formats() {
         assert_eq!(image(&[255, 216, 255]).unwrap().0, "jpeg");

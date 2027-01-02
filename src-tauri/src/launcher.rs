@@ -216,7 +216,7 @@ pub struct DetectedGame {
     icon: String,
 }
 
-fn discover_installed() -> Result<Vec<DetectedGame>, String> {
+fn discover_installed() -> Result<(Vec<DetectedGame>, crate::artwork::Index), String> {
     use base64::{engine::general_purpose::STANDARD, Engine};
     // Only the bundled script is encoded. No user-controlled data enters PowerShell code.
     let bytes: Vec<u8> = include_str!("discover.ps1")
@@ -236,7 +236,9 @@ fn discover_installed() -> Result<Vec<DetectedGame>, String> {
     }
     let mut games: Vec<DetectedGame> = serde_json::from_slice(&output.stdout)
         .map_err(|_| "Windows returned an unreadable list of installed games.")?;
-    // Keep cover data out of backups and bound memory use on large installations.
+    // Send short references to the UI. Only requested images cross into WebView2.
+    let scan = getrandom::u64().map_err(|e| e.to_string())?;
+    let mut index = crate::artwork::Index::default();
     let mut remaining: u64 = 24 * 1024 * 1024;
     for game in &mut games {
         for (field, max) in [
@@ -247,25 +249,23 @@ fn discover_installed() -> Result<Vec<DetectedGame>, String> {
             if file.is_empty() {
                 continue;
             }
-            let Some(bytes) = crate::artwork::read_local(&file, remaining.min(max)) else {
-                continue;
-            };
-            if let Some((format, img)) = crate::artwork::image(&bytes) {
-                remaining -= img.len() as u64;
-                *field = format!("data:image/{format};base64,{}", STANDARD.encode(img));
-            }
+            *field = index
+                .register(scan, file, &mut remaining, max)
+                .unwrap_or_default();
         }
     }
-    Ok(games)
+    Ok((games, index))
 }
 #[tauri::command]
 pub async fn scan_installed_games(
     library: tauri::State<'_, crate::running::Library>,
+    catalog: tauri::State<'_, crate::artwork::Catalog>,
 ) -> Result<Vec<DetectedGame>, String> {
-    let games = tauri::async_runtime::spawn_blocking(discover_installed)
+    let (games, index) = tauri::async_runtime::spawn_blocking(discover_installed)
         .await
         .map_err(|e| e.to_string())??;
     library.scanned(&games);
+    *catalog.lock().unwrap() = index;
     Ok(games)
 }
 #[cfg(test)]

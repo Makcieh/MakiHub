@@ -55,8 +55,9 @@ try {
               localStorage.setItem("makihub", args.data);
               return;
             case "running_games":
+              return JSON.parse(sessionStorage.getItem("gameSessions") ?? "[]");
             case "scan_installed_games":
-              return [];
+              return JSON.parse(sessionStorage.getItem("detected") ?? "[]");
             case "scan_windows_apps":
               window.stats.scans++;
               if (window.scanFail) throw Error("Start menu unavailable");
@@ -106,6 +107,27 @@ try {
     .getByRole("region", { name: "Pinned apps" });
   const homeButton = (name) =>
     homePins.getByRole("button", { name, exact: true });
+  async function checkHomeIcons(size) {
+    const layout = await homePins.evaluate((row) => {
+      const icon = row.querySelector(".home-app img");
+      return {
+        size: [icon.offsetWidth, icon.offsetHeight],
+        buttons: row.querySelectorAll("button:not(.home-app)").length,
+        unframed: [row, ...row.querySelectorAll(".home-app")].every((el) => {
+          const style = getComputedStyle(el);
+          return (
+            style.borderWidth === "0px" &&
+            style.backgroundColor === "rgba(0, 0, 0, 0)"
+          );
+        }),
+      };
+    });
+    assert.deepEqual(layout, {
+      size: [size, size],
+      buttons: 0,
+      unframed: true,
+    });
+  }
   const apps = nav.getByRole("button", { name: "Quick Apps" });
   const launcher = page.getByRole("dialog", { name: "Quick Apps" });
   const button = (name) => launcher.getByRole("button", { name, exact: true });
@@ -150,6 +172,7 @@ try {
   });
   assert.deepEqual((await library()).games, []);
   await homeButton("Open Editor").locator("img").waitFor();
+  await checkHomeIcons(40);
   await shot("home");
   assert.deepEqual(
     await homePins
@@ -161,8 +184,9 @@ try {
   assert.equal((await stats()).launches.at(-1).kind, "exe");
   assert.equal(await launcher.count(), 0);
   assert.equal((await stats()).scans, 1);
-  await homeButton("Manage pinned apps").click();
+  await homeButton("Open Editor").click({ button: "right" });
   await launcher.waitFor();
+  assert.equal((await stats()).launches.length, 2);
   await page.keyboard.press("Escape");
   await launcher.waitFor({ state: "hidden" });
   await nav.getByText("Tasks").click();
@@ -200,6 +224,7 @@ try {
   await page.setViewportSize({ width: 920, height: 660 });
   await page.reload();
   await homeButton("Open Editor").locator("img").waitFor();
+  await checkHomeIcons(36);
   assert.equal(await homeButton("Open Notes").count(), 0);
   assert.equal((await stats()).scans, 0);
   await shot("home-small");
@@ -294,15 +319,219 @@ try {
     localStorage.setItem("makihub", JSON.stringify(lib));
   });
   await page.reload();
-  await homeButton("Manage pinned apps").click();
+  await homeButton("Open Editor").click({ button: "right" });
   await button("Unpin Editor").click();
   await page.keyboard.press("Escape");
   await launcher.waitFor({ state: "hidden" });
   assert.equal(await homePins.count(), 0);
   assert.deepEqual((await library()).quickApps, []);
+  const gamePins = page.getByRole("region", { name: "Pinned games" });
+  const gameButton = (name) =>
+    gamePins.getByRole("button", { name, exact: true });
+  assert.equal(await gamePins.count(), 0);
+  await page.evaluate(() => {
+    const lib = JSON.parse(localStorage.getItem("makihub"));
+    Object.assign(lib.prefs, { mode: "Default", scale: 100 });
+    lib.games = Array.from({ length: 7 }, (_, i) => ({
+      name: "Game " + i,
+      id: "test-" + i,
+      kind: "app",
+      platform: "Local",
+      target: "Demo.Game" + i,
+      cover: "",
+      args: "",
+      pinned: i !== 5,
+      favorite: true,
+      playCount: 1,
+      lastPlayed: 100 - i,
+      hidden: i === 6,
+    }));
+    lib.quickApps = [{ name: "Photos", kind: "app", target: "Demo.Photos" }];
+    const square = document.createElement("canvas");
+    square.width = square.height = 16;
+    const png = square.toDataURL();
+    lib.games[0].source = "test:detected";
+    lib.games[2].cover = png;
+    sessionStorage.setItem(
+      "detected",
+      JSON.stringify([{ ...lib.games[0], art: "", icon: png }]),
+    );
+    sessionStorage.setItem("smallIcon", png);
+    sessionStorage.setItem(
+      "gameSessions",
+      JSON.stringify([
+        {
+          target: "Demo.Game1",
+          session: "session1",
+          exe: "Game1.exe",
+          multiple: false,
+          startedAt: Date.now() - 10000,
+        },
+      ]),
+    );
+    localStorage.setItem("makihub", JSON.stringify(lib));
+  });
+  await page.reload();
+  await gameButton("Launch Game 4").locator("img").waitFor();
+  const smallIcon = await page.evaluate(() =>
+    sessionStorage.getItem("smallIcon"),
+  );
+  assert.equal(
+    await gameButton("Launch Game 0").locator("img").getAttribute("src"),
+    smallIcon,
+  );
+  assert.notEqual(
+    await gameButton("Launch Game 2").locator("img").getAttribute("src"),
+    smallIcon,
+  );
+  await homeButton("Open Photos").waitFor();
+  assert.equal(await gamePins.locator(".home-game-pin").count(), 5);
+  assert.equal(await gamePins.innerText(), "");
+  const cards = page.locator(".widget-Games .home-game");
+  assert.equal(await cards.count(), 1);
+  await cards.getByRole("button", { name: "Launch Game 5" }).waitFor();
+  await gameButton("Launch Game 4").click();
+  assert.deepEqual((await stats()).launches, [
+    { kind: "app", target: "Demo.Game4", args: "" },
+  ]);
+  assert.equal((await library()).games[4].playCount, 2);
+  await gameButton("Launch Game 4").click({ button: "right" });
+  await page.getByRole("dialog", { name: "Game 4" }).waitFor();
+  await page.keyboard.press("Escape");
+  const active = gameButton("Stop Game 1");
+  assert.equal(await active.getAttribute("data-playing"), "true");
+  await active.click();
+  await page.getByRole("dialog", { name: "Stop Game 1?" }).waitFor();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  assert.equal((await stats()).launches.length, 1);
+  const mode = page.getByLabel("Smart mode");
+  await mode.selectOption("Gaming");
+  assert.equal(await cards.count(), 1);
+  await mode.selectOption("Work");
+  await gameButton("Launch Game 4").waitFor();
+  await mode.selectOption("Default");
+  const togglePin = async () => {
+    await nav.getByText("Games", { exact: true }).click();
+    const tile = page
+      .locator("article.game")
+      .filter({
+        has: page.getByRole("button", { name: "Launch Game 5", exact: true }),
+      })
+      .first();
+    await tile.hover();
+    await tile.getByRole("button", { name: "Pin to Home" }).click();
+    await nav.getByText("Home", { exact: true }).click();
+  };
+  await togglePin();
+  await gameButton("Launch Game 5").waitFor();
+  assert.equal(await page.locator(".widget-Games").count(), 0);
+  await togglePin();
+  await cards.getByRole("button", { name: "Launch Game 5" }).waitFor();
+  assert.equal(await gameButton("Launch Game 5").count(), 0);
+  await page.evaluate(() => {
+    const lib = JSON.parse(localStorage.getItem("makihub"));
+    lib.prefs.scale = 120;
+    lib.games = Array.from({ length: 24 }, (_, i) => ({
+      ...lib.games[3],
+      id: "game-" + i,
+      name: "Test " + i,
+      target: "Example.Game" + i,
+    }));
+    lib.quickApps = Array.from({ length: 24 }, (_, i) => ({
+      name: "Tool " + i,
+      kind: "app",
+      target: "Example.Tool" + i,
+    }));
+    localStorage.setItem("makihub", JSON.stringify(lib));
+  });
+  await page.setViewportSize({ width: 920, height: 660 });
+  await page.reload();
+  await gameButton("Previous pinned games").click();
+  await gameButton("Launch Test 23").waitFor();
+  await homeButton("Open Tool 0").waitFor();
+  await homeButton("Previous pinned apps").click();
+  await homeButton("Open Tool 23").waitFor();
+  await gameButton("Launch Test 23").waitFor();
+  const left = await gamePins.boundingBox(),
+    right = await homePins.boundingBox();
+  assert.ok(
+    left.x + left.width <= right.x &&
+      right.x + right.width <= 920 &&
+      Math.abs(left.y - right.y) < 2,
+  );
+  await gameButton("Next pinned games").click();
+  await gameButton("Launch Test 0").waitFor();
+
+  // Scans return local image references. Home and the top of a long grid
+  // should not fetch the entire library just to show a few games.
+  const jpeg = await page.evaluate(() => {
+    const lib = JSON.parse(localStorage.getItem("makihub"));
+    lib.games = [];
+    lib.quickApps = [];
+    lib.prefs.scale = 100;
+    localStorage.setItem("makihub", JSON.stringify(lib));
+    sessionStorage.removeItem("gameSessions");
+    sessionStorage.setItem(
+      "detected",
+      JSON.stringify(
+        Array.from({ length: 60 }, (_, i) => ({
+          source: "steam:" + i,
+          name: "Sample " + i,
+          kind: "uri",
+          platform: "Steam",
+          target: "steam://rungameid/" + (1000 + i),
+          art: "https://gameart.localhost/1/" + i + ".jpeg",
+        })),
+      ),
+    );
+    return document
+      .createElement("canvas")
+      .toDataURL("image/jpeg")
+      .split(",")[1];
+  });
+  const images = new Set();
+  await page.route("https://gameart.localhost/**", async (route) => {
+    images.add(route.request().url());
+    await route.fulfill({
+      contentType: "image/jpeg",
+      body: Buffer.from(jpeg, "base64"),
+    });
+  });
+  await page.reload();
+  await cards.locator(".game-image").first().waitFor();
+  await page.waitForFunction(
+    () => document.querySelector(".home-game .game-image")?.naturalWidth,
+  );
+  assert.ok(images.size <= 3);
+  await nav.getByText("Games", { exact: true }).click();
+  const covers = page.locator(".game-grid .game-image");
+  await covers.first().waitFor();
+  assert.equal(await covers.count(), 60);
+  assert.equal(await page.locator(".game-grid .game-icon").count(), 0);
+  const last = covers.last();
+  const distant = await last.getAttribute("src");
+  assert.ok(!images.has(distant));
+  await last.scrollIntoViewIfNeeded();
+  await page.waitForFunction(
+    () =>
+      Array.from(document.querySelectorAll(".game-grid .game-image")).at(-1)
+        ?.naturalWidth,
+  );
+  assert.ok(images.has(distant));
+  await page.evaluate(() => {
+    const games = JSON.parse(sessionStorage.getItem("detected"));
+    for (const game of games) game.art = game.art.replace("/1/", "/2/");
+    sessionStorage.setItem("detected", JSON.stringify(games));
+  });
+  await page.getByRole("button", { name: "Rescan games" }).click();
+  await page
+    .locator('.game-grid img[src^="https://gameart.localhost/2/"]')
+    .first()
+    .waitFor();
+  assert.ok(!(await library()).games.some((g) => g.cover || g.art));
   assert.deepEqual(errors, []);
   console.log(
-    "Quick Apps launch targets, Home pins, paging, search, cache, errors, shortcuts and compact layout passed.",
+    "Quick Apps, Home game and app pins, play status, paging, search, cache, errors, shortcuts and compact layout passed.",
   );
 } finally {
   await browser?.close();
